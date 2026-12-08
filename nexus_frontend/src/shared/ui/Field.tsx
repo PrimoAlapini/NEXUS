@@ -11,7 +11,7 @@ export interface FieldControlProps {
 
 interface FieldProps {
   label: ReactNode;
-  /** Message d'erreur sous le champ (ex. erreur 422 de Laravel). */
+  /** Message d'erreur sous le champ (ex. erreur 422 de l'API). */
   error?: string;
   /** Aide affichée sous le champ quand il n'y a pas d'erreur. */
   hint?: ReactNode;

@@ -16,10 +16,10 @@ export default defineConfig(({ mode }) => {
     server: {
       port: 5173,
       strictPort: true,
-      // En local, le navigateur parle à Vite (même origine) : pas de CORS à gérer.
+      // En local, le navigateur parle à Vite (même origine) : pas de CORS, et les cookies
+      // de session et CSRF sont posés sur localhost:5173.
       proxy: {
         '/api': { target: proxyTarget, changeOrigin: true },
-        '/sanctum': { target: proxyTarget, changeOrigin: true },
       },
     },
   };

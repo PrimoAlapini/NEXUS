@@ -6,7 +6,7 @@ Pour démarrer : voir [COMMANDES.md](./COMMANDES.md).
 
 ## Stack
 
-React + TypeScript strict + Vite · Tailwind · React Router · TanStack Query · Axios (Sanctum) · Zod · ESLint + Prettier · npm. Polices Jost (titres) et Inter (texte).
+React + TypeScript strict + Vite · Tailwind · React Router · TanStack Query · Axios (API FastAPI) · Zod · ESLint + Prettier · npm. Polices Jost (titres) et Inter (texte).
 
 Ajoutés au fil des fonctionnalités : React Hook Form, TipTap, signature_pad, et Radix UI au cas par cas pour les comportements accessibles (fenêtres, menus).
 
@@ -49,10 +49,12 @@ features/<nom>/
 
 ## Client API (`src/shared/api`)
 
-- `client.ts` : instance Axios `apiClient` (baseURL `<VITE_API_URL>/api`, cookies de session et jeton CSRF Sanctum).
-- `csrf.ts` : `ensureCsrfCookie()`, à appeler avant la première requête qui modifie des données (connexion, etc.).
-- `interceptors.ts` : 419 → renouvelle le jeton CSRF et rejoue la requête une fois ; 401 → appelle le handler enregistré avec `setUnauthorizedHandler` ; toute autre erreur devient une `ApiError`.
-- `errors.ts` : `ApiError` (`kind`, `status`, `fieldErrors` pour les 422 de Laravel) et `toApiError()`.
+- `client.ts` : instance Axios `apiClient` (baseURL `<VITE_API_URL>/api`, cookie de session, jeton CSRF lu dans le cookie `nexus_csrf` et renvoyé dans l'en-tête `X-CSRF-Token`).
+- `csrf.ts` : `ensureCsrfCookie()` (`GET /api/auth/csrf`), à appeler avant la première requête qui modifie des données (connexion, etc.).
+- `interceptors.ts` : 403 avec `code: "csrf_invalid"` → renouvelle le jeton CSRF et rejoue la requête une fois ; 401 → appelle le handler enregistré avec `setUnauthorizedHandler` ; toute autre erreur devient une `ApiError`.
+- `errors.ts` : `ApiError` (`kind`, `status`, `code` métier, `fieldErrors` tirés des 422 de FastAPI) et `toApiError()`.
+
+Contrat d'erreur de l'API (détail dans `nexus_backend/docs/contrat-api.md`) : `{ "detail": "message", "code": "..." }`, ou pour une 422 `{ "detail": [{ "loc": ["body", "email"], "msg": "..." }] }`, transformé en `fieldErrors = { email: ["..."] }`.
 
 Les composants et hooks importent depuis `@/shared/api` : `import { apiClient, ApiError } from '@/shared/api'`.
 
@@ -60,7 +62,7 @@ Les composants et hooks importent depuis `@/shared/api` : `import { apiClient, A
 
 Variables dans `.env` (modèle : `.env.example`) :
 
-- `VITE_API_URL` : URL de l'API. Vide en local : Vite redirige `/api` et `/sanctum` vers `VITE_PROXY_TARGET` (par défaut `http://localhost:8000`), donc pas de CORS en développement.
+- `VITE_API_URL` : URL de l'API. Vide en local : Vite redirige `/api` vers `VITE_PROXY_TARGET` (par défaut `http://localhost:8000`), donc pas de CORS en développement.
 - `VITE_APP_NAME` : nom affiché dans l'en-tête.
 
 ## Ajouter une fonctionnalité

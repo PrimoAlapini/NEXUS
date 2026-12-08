@@ -30,7 +30,7 @@ npm ci
 cp .env.example .env
 ```
 
-En local, les valeurs par défaut suffisent (l'API Laravel est attendue sur http://localhost:8000).
+En local, les valeurs par défaut suffisent (l'API FastAPI est attendue sur http://localhost:8000).
 
 ## 4. Vérifier que tout fonctionne
 

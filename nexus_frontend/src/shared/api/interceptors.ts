@@ -1,6 +1,6 @@
 import axios, { type AxiosInstance, type InternalAxiosRequestConfig } from 'axios';
 import { ensureCsrfCookie } from './csrf';
-import { toApiError } from './errors';
+import { CSRF_ERROR_CODE, toApiError } from './errors';
 
 type UnauthorizedHandler = () => void;
 
@@ -22,12 +22,13 @@ export function setupInterceptors(client: AxiosInstance): void {
   client.interceptors.response.use(
     (response) => response,
     async (error: unknown) => {
-      if (axios.isAxiosError(error) && error.config) {
+      if (axios.isAxiosError<{ code?: string }>(error) && error.config) {
         const config = error.config as RetriableConfig;
         const status = error.response?.status;
 
-        // 419 : jeton CSRF expiré. On le renouvelle et on rejoue la requête, une seule fois.
-        if (status === 419 && !config._csrfRetried) {
+        // 403 `csrf_invalid` : jeton CSRF absent ou expiré. On le renouvelle et on rejoue, une fois.
+        const csrfRejected = status === 403 && error.response?.data?.code === CSRF_ERROR_CODE;
+        if (csrfRejected && !config._csrfRetried) {
           config._csrfRetried = true;
           try {
             await ensureCsrfCookie();
