@@ -1,0 +1,130 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/inter';
+@import '@fontsource-variable/jost';
+
+/*
+ * THÈME NEXUS
+ * ───────────
+ * Les couleurs ne s'écrivent jamais en dur dans les composants : on utilise les classes
+ * générées depuis les tokens ci-dessous (bg-surface, text-muted, border-border, bg-primary…).
+ *
+ * Le mode est porté par l'attribut data-theme de <html> ("dark" ou "light"), posé avant
+ * l'affichage par le script de index.html puis tenu à jour par shared/theme.
+ */
+
+/* Variante `dark:` de Tailwind pilotée par data-theme (et non par la préférence système). */
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+/* ── Mode sombre (vert), relevé sur la maquette : mode par défaut ── */
+:root,
+[data-theme='dark'] {
+  color-scheme: dark;
+  --nx-background: #0b1011;
+  --nx-sidebar: #101617;
+  --nx-surface: #131b1c;
+  --nx-surface-raised: #182223;
+  --nx-input: #182223;
+  --nx-border: #283637;
+  --nx-foreground: #f2f5f4;
+  --nx-muted: #9aaba8;
+  --nx-primary: #4ade9a;
+  --nx-primary-foreground: #06251a;
+  --nx-primary-soft: #1b322c;
+  --nx-primary-text: #4ade9a;
+  --nx-success: #4ade9a;
+  --nx-warning: #f2b765;
+  --nx-danger: #f87171;
+  --nx-ring: #4ade9a;
+}
+
+/* ── Mode clair (blanc), même identité verte ── */
+[data-theme='light'] {
+  color-scheme: light;
+  --nx-background: #f5f8f7;
+  --nx-sidebar: #ffffff;
+  --nx-surface: #ffffff;
+  --nx-surface-raised: #eef3f1;
+  --nx-input: #ffffff;
+  --nx-border: #d9e2df;
+  --nx-foreground: #0b1011;
+  --nx-muted: #5a6b68;
+  /* Vert plus soutenu : lisible avec du texte blanc sur fond clair. */
+  --nx-primary: #15965f;
+  --nx-primary-foreground: #ffffff;
+  --nx-primary-soft: #dff4ea;
+  --nx-primary-text: #0f7a4d;
+  --nx-success: #15965f;
+  --nx-warning: #b7791f;
+  --nx-danger: #dc2626;
+  --nx-ring: #15965f;
+}
+
+/* ── Feuille d'aperçu d'un document (maquettes 12, 14, 16) : blanche dans les deux modes, comme le Word ── */
+:root {
+  --nx-paper: #fbfcfb;
+  --nx-paper-foreground: #27302d;
+  --nx-paper-heading: #1d3a2f;
+  --nx-paper-muted: #5f6d68;
+  --nx-paper-border: #c9d6d0;
+  --nx-paper-highlight: #fbecc8;
+}
+
+/* Tokens exposés à Tailwind : `inline` pour que la classe suive la variable au changement de mode. */
+@theme inline {
+  --color-paper: var(--nx-paper);
+  --color-paper-foreground: var(--nx-paper-foreground);
+  --color-paper-heading: var(--nx-paper-heading);
+  --color-paper-muted: var(--nx-paper-muted);
+  --color-paper-border: var(--nx-paper-border);
+  --color-paper-highlight: var(--nx-paper-highlight);
+  --color-background: var(--nx-background);
+  --color-sidebar: var(--nx-sidebar);
+  --color-surface: var(--nx-surface);
+  --color-surface-raised: var(--nx-surface-raised);
+  --color-input: var(--nx-input);
+  --color-border: var(--nx-border);
+  --color-foreground: var(--nx-foreground);
+  --color-muted: var(--nx-muted);
+  --color-primary: var(--nx-primary);
+  --color-primary-foreground: var(--nx-primary-foreground);
+  --color-primary-soft: var(--nx-primary-soft);
+  --color-primary-text: var(--nx-primary-text);
+  --color-success: var(--nx-success);
+  --color-warning: var(--nx-warning);
+  --color-danger: var(--nx-danger);
+  --color-ring: var(--nx-ring);
+}
+
+@theme {
+  --font-sans: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  /* Titres : police géométrique de la maquette. Classe : font-display */
+  --font-display: 'Jost Variable', 'Inter Variable', system-ui, sans-serif;
+}
+
+/* Quadrillage décoratif du panneau d'entrée (maquette 01). Suit la couleur de bordure du mode. */
+@utility nx-grid {
+  background-image:
+    linear-gradient(to right, var(--nx-border) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--nx-border) 1px, transparent 1px);
+  background-size: 2.75rem 2.75rem;
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    @apply bg-background font-sans text-foreground antialiased;
+  }
+
+  h1,
+  h2,
+  h3 {
+    @apply font-display tracking-tight;
+  }
+
+  ::selection {
+    @apply bg-primary text-primary-foreground;
+  }
+}

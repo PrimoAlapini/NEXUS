@@ -1,0 +1,645 @@
+{
+  "common": {
+    "loading": "Chargement…",
+    "retry": "Réessayer",
+    "cancel": "Annuler",
+    "seeAll": "Voir tout",
+    "back": "Retour",
+    "search": "Rechercher",
+    "close": "Fermer",
+    "optional": "facultatif"
+  },
+  "layout": {
+    "mainNavigation": "Navigation principale",
+    "breadcrumb": "Fil d'Ariane",
+    "openMenu": "Ouvrir le menu",
+    "closeMenu": "Fermer le menu",
+    "authBadge": "Espace documentaire",
+    "authTagline": "Une administration où tout est enfin simple.",
+    "authFooter": "Espace de travail distinct par organisation",
+    "adminContext": "Administration",
+    "adminContextHint": "Super Admin NEXUS",
+    "currentMandate": "Mandat {year}"
+  },
+  "nav": {
+    "sections": {
+      "workspace": "Espace de travail",
+      "supervision": "Supervision",
+      "platform": "Plateforme"
+    },
+    "home": "Accueil",
+    "documents": "Documents",
+    "archives": "Archives",
+    "members": "Membres",
+    "toValidate": "À valider",
+    "assignments": "Affectations",
+    "configuration": "Configuration",
+    "organisations": "Organisations",
+    "profile": "Profil",
+    "logout": "Se déconnecter",
+    "login": "Se connecter",
+    "newDocument": "Nouveau document",
+    "newOrganisation": "Nouvelle organisation",
+    "verify": "Vérifier un document"
+  },
+  "pages": {
+    "login": "Connexion",
+    "activation": "Activer mon compte",
+    "forgotPassword": "Mot de passe oublié",
+    "resetPassword": "Nouveau mot de passe",
+    "verification": "Vérifier un document",
+    "organisations": "Organisations",
+    "newOrganisation": "Nouvelle organisation",
+    "organisation": "Fiche de l'organisation",
+    "profile": "Mon profil",
+    "home": "Accueil",
+    "documents": "Mes documents",
+    "newDocument": "Nouveau document",
+    "archives": "Archives",
+    "members": "Membres",
+    "toValidate": "À valider",
+    "assignments": "Affectations du mandat",
+    "configuration": "Configuration",
+    "document": "Document",
+    "startDocument": "Nouveau document",
+    "sign": "Signature",
+    "review": "Examen",
+    "archive": "Version archivée"
+  },
+  "demo": {
+    "label": "Profil de démo",
+    "hint": "Temporaire : voir chaque profil sans connexion.",
+    "states": "Aperçu",
+    "state": {
+      "form": "Formulaire",
+      "error": "Erreur",
+      "disabled": "Compte désactivé",
+      "expired": "Lien expiré",
+      "sent": "Lien envoyé",
+      "done": "Terminé",
+      "input": "Saisie",
+      "found": "Reconnu",
+      "fileMatch": "Fichier conforme",
+      "fileMismatch": "Fichier modifié",
+      "replaced": "Remplacée",
+      "notFound": "Introuvable",
+      "withData": "Avec documents",
+      "empty": "Aucun document",
+      "created": "Organisation créée",
+      "active": "Active",
+      "pending": "En attente",
+      "orgDisabled": "Désactivée",
+      "questionnaire": "Questionnaire",
+      "draft": "Brouillon",
+      "ready": "Prêt à signer",
+      "submitted": "Soumis",
+      "toCorrect": "À corriger",
+      "archived": "Archivé"
+    }
+  },
+  "auth": {
+    "eyebrow": "Espace NEXUS",
+    "email": "Adresse e-mail",
+    "emailPlaceholder": "prenom@exemple.fr",
+    "password": "Mot de passe",
+    "passwordConfirm": "Confirmer le mot de passe",
+    "showPassword": "Afficher le mot de passe",
+    "hidePassword": "Masquer le mot de passe",
+    "backToLogin": "Retour à la connexion",
+    "passwordRules": {
+      "title": "Votre mot de passe doit contenir :",
+      "length": "au moins 10 caractères",
+      "letters": "des lettres et au moins un chiffre",
+      "different": "rien qui ressemble à votre e-mail"
+    },
+    "login": {
+      "title": "Connexion",
+      "description": "Connectez-vous avec l'adresse e-mail de votre compte.",
+      "forgot": "Mot de passe oublié ?",
+      "submit": "Se connecter",
+      "noAccount": "Pas de compte ? Votre accès est créé par le Secrétaire Général de votre organisation.",
+      "verify": "Vérifier un document",
+      "errorInvalid": "Adresse e-mail ou mot de passe incorrect.",
+      "errorDisabled": "Ce compte est désactivé. Contactez le Secrétaire Général de votre organisation."
+    },
+    "activation": {
+      "eyebrow": "Invitation",
+      "title": "Activer mon compte",
+      "description": "Vous rejoignez {organisation}. Choisissez votre mot de passe pour accéder à votre espace.",
+      "firstName": "Prénom",
+      "lastName": "Nom",
+      "submit": "Activer mon compte",
+      "expiredTitle": "Lien expiré ou invalide",
+      "expiredDescription": "Ce lien d'activation n'est plus valable. Demandez une nouvelle invitation au Secrétaire Général de votre organisation."
+    },
+    "forgot": {
+      "title": "Mot de passe oublié",
+      "description": "Saisissez votre adresse e-mail : vous recevrez un lien pour choisir un nouveau mot de passe.",
+      "submit": "Recevoir le lien",
+      "sentTitle": "Vérifiez votre boîte mail",
+      "sentDescription": "Si un compte existe pour cette adresse, un lien vient de lui être envoyé. Il est valable 60 minutes."
+    },
+    "reset": {
+      "title": "Nouveau mot de passe",
+      "description": "Choisissez le nouveau mot de passe de votre compte.",
+      "submit": "Enregistrer le mot de passe",
+      "doneTitle": "Mot de passe modifié",
+      "doneDescription": "Vous pouvez maintenant vous connecter avec votre nouveau mot de passe.",
+      "expiredDescription": "Ce lien n'est plus valable. Refaites une demande de mot de passe oublié."
+    }
+  },
+  "verification": {
+    "eyebrow": "Vérification",
+    "title": "Vérifier un document",
+    "description": "Saisissez le code de vérification imprimé sur le document signé. NEXUS indique s'il correspond à une version signée.",
+    "codeCard": "Code de vérification",
+    "codeLabel": "Code de vérification",
+    "codeHint": "8 caractères, sans O ni I. Exemple : 7KQ2-M9XA",
+    "submit": "Vérifier",
+    "found": "Document reconnu",
+    "replaced": "Version remplacée",
+    "foundBadge": "Version signée",
+    "replacedBadge": "Remplacée",
+    "replacedNotice": "Une version plus récente de ce document a été signée. Le fichier que vous avez en main n'est peut-être plus à jour.",
+    "fields": {
+      "organisation": "Organisation",
+      "type": "Type de document",
+      "reference": "Référence",
+      "signatory": "Signataire",
+      "role": "Fonction",
+      "signedAt": "Date de signature",
+      "version": "Version",
+      "fingerprint": "Empreinte SHA-256"
+    },
+    "scope": "NEXUS constate seulement que ce code correspond à une version signée dans NEXUS. Le contenu du document n'est jamais affiché.",
+    "fileTitle": "Comparer un fichier Word (facultatif)",
+    "fileHint": "Un code reconnu ne suffit pas : déposez votre fichier pour vérifier qu'il n'a pas été modifié. Il n'est pas envoyé, seule son empreinte est comparée.",
+    "fileMatch": "L'empreinte correspond : ce fichier est identique au Word signé.",
+    "fileMismatch": "L'empreinte ne correspond pas : ce fichier est différent du Word signé.",
+    "notFoundTitle": "Aucun document trouvé",
+    "notFoundDescription": "Ce code ne correspond à aucune version signée dans NEXUS. Vérifiez la saisie et réessayez."
+  },
+  "theme": {
+    "label": "Apparence",
+    "dark": "Thème sombre",
+    "light": "Thème clair",
+    "system": "Suivre l'appareil"
+  },
+  "roles": {
+    "super_admin": "Super Admin",
+    "org_admin": "Secrétaire Général",
+    "unit_head": "Officier",
+    "project_lead": "Directeur de projet",
+    "member": "Membre"
+  },
+  "errors": {
+    "backHome": "Retour à l'accueil",
+    "notFound": {
+      "code": "Erreur 404",
+      "title": "Page introuvable",
+      "description": "Cette adresse ne correspond à aucune page."
+    },
+    "unexpected": {
+      "title": "Une erreur est survenue",
+      "description": "La page n'a pas pu s'afficher. Réessayez dans un instant."
+    }
+  },
+  "health": {
+    "title": "État de l'application",
+    "ok": "Le frontend fonctionne.",
+    "environment": "Environnement : {mode}",
+    "apiUrl": "API : {url}",
+    "sameOrigin": "même origine (proxy Vite)"
+  },
+  "documents": {
+    "types": {
+      "DPJ": {
+        "name": "Document de projet",
+        "description": "Démarrez un projet avec votre modèle et vos questions."
+      },
+      "RMC": {
+        "name": "Rapport mensuel de commission",
+        "description": "Préparez le suivi du mois pour une commission attribuée."
+      },
+      "RPJ": {
+        "name": "Rapport de projet",
+        "description": "Présentez les résultats d'un de vos projets."
+      },
+      "PRO": {
+        "name": "Procuration",
+        "description": "Déléguez votre droit de vote pour une réunion."
+      }
+    },
+    "locked": {
+      "project_lead": "Réservé aux directeurs de projet du mandat.",
+      "unit_head": "Réservé aux officiers rattachés à une commission.",
+      "member": ""
+    },
+    "status": {
+      "draft": "Brouillon",
+      "ready": "Prêt à signer",
+      "submitted": "Signé et soumis",
+      "toCorrect": "À corriger",
+      "archived": "Archivé"
+    },
+    "version": "v{version}",
+    "eyebrow": "Atelier de rédaction",
+    "templates": {
+      "DPJ": "Fiche projet",
+      "RMC": "Rapport mensuel",
+      "RPJ": "Rapport de projet",
+      "PRO": "Procuration"
+    },
+    "list": {
+      "description": "Reprenez vos brouillons et retrouvez les versions soumises de ce mandat.",
+      "search": "Rechercher un document",
+      "searchPlaceholder": "Titre du document",
+      "type": "Type de document",
+      "allTypes": "Tous les types",
+      "emptyTitle": "Aucun document pour le moment",
+      "emptyDescription": "Créez votre premier document : il apparaîtra ici, du brouillon à la version signée.",
+      "noResultTitle": "Aucun document trouvé",
+      "noResultDescription": "Modifiez la recherche ou le type de document."
+    },
+    "new": {
+      "title": "Créer un document",
+      "description": "Choisissez le type de document. Chacun suit le modèle Word et les questions de l'organisation."
+    },
+    "start": {
+      "back": "Retour",
+      "context": "Contexte",
+      "projectName": "Nom du projet",
+      "projectNamePlaceholder": "Ex. Jardins ouverts du quartier",
+      "plannedDate": "Date prévisionnelle",
+      "commission": "Commission",
+      "noCommission": "Aucune",
+      "month": "Mois concerné",
+      "project": "Projet concerné",
+      "period": "Période couverte",
+      "periodPlaceholder": "Ex. de septembre à novembre 2026",
+      "submit": "Commencer le questionnaire",
+      "templateEyebrow": "Modèle Word",
+      "templateName": "{template} · {organisation}",
+      "templateActive": "Modèle actif · v{version}",
+      "templateHint": "La mise en page du document final vient de ce modèle, configuré par le secrétariat. Un nouveau modèle ne modifie pas les documents déjà créés.",
+      "notFoundTitle": "Type de document inconnu",
+      "notFoundDescription": "Ce type de document n'existe pas dans votre organisation.",
+      "lockedTitle": "Type de document non disponible"
+    },
+    "proxy": {
+      "title": "Créer une procuration",
+      "giver": "Donneur",
+      "beneficiary": "Bénéficiaire",
+      "meeting": "Réunion concernée",
+      "meetingDate": "Date de la réunion",
+      "place": "Lieu",
+      "placePlaceholder": "Ex. Maison des initiatives",
+      "scope": "Étendue du mandat",
+      "scopePlaceholder": "Ex. Me représenter lors des votes inscrits à l'ordre du jour.",
+      "download": "Télécharger le Word",
+      "downloaded": "Votre procuration est prête : le fichier Word a été téléchargé.",
+      "summaryTitle": "Aperçu des informations",
+      "summaryHint": "Les informations sont reportées dans le modèle Word de votre organisation. Aucun document n'est enregistré dans NEXUS."
+    },
+    "page": {
+      "backToList": "Mes documents",
+      "eyebrow": "{type} · Version {version}",
+      "notFoundTitle": "Document introuvable",
+      "notFoundDescription": "Ce document n'existe pas ou ne vous appartient pas."
+    },
+    "questionnaire": {
+      "title": "Répondre au questionnaire",
+      "hint": "Les informations non renseignées restent visibles dans le texte. Elles ne sont pas inventées.",
+      "saveLater": "Enregistrer et reprendre plus tard",
+      "submit": "Rédiger le brouillon"
+    },
+    "draft": {
+      "plan": "Plan du document",
+      "planHint": "Titres verrouillés",
+      "title": "Relire le brouillon",
+      "hint": "Relisez le document de haut en bas et corrigez où vous voulez. Les titres sont verrouillés. Vos corrections font foi : elles ne seront jamais réécrites.",
+      "lockedTitle": "Titre verrouillé",
+      "saved": "Enregistré",
+      "mentions": "{count} mention(s) « à compléter »",
+      "submit": "Valider le brouillon",
+      "confirmTitle": "Figer ce texte ?",
+      "confirmDescription": "Le texte validé sera repris à l'identique lors de la génération du Word.",
+      "confirmMentions": "Ces {count} mention(s) « à compléter » resteront dans le Word si vous confirmez.",
+      "confirm": "Confirmer le texte"
+    },
+    "preview": {
+      "title": "Aperçu avant signature",
+      "hint": "Cet aperçu montre le contenu. La mise en page finale provient du modèle Word de votre organisation."
+    },
+    "actions": {
+      "newVersion": "Créer une nouvelle version",
+      "backToDraft": "Revenir au brouillon",
+      "sign": "Signer et soumettre",
+      "download": "Télécharger · Word v{version}",
+      "startCorrection": "Commencer la correction"
+    },
+    "receipt": {
+      "title": "Reçu de signature",
+      "signatory": "Signataire",
+      "role": "Fonction",
+      "reference": "Référence",
+      "code": "Code de vérification",
+      "fingerprint": "Empreinte SHA-256",
+      "signedAt": "Signé le"
+    },
+    "signatureBlock": {
+      "title": "Bloc de signature",
+      "signatory": "Signataire",
+      "role": "Fonction",
+      "signedAt": "Signé le",
+      "reference": "Référence",
+      "code": "Code de vérification",
+      "drawn": "Signature tracée dans NEXUS"
+    },
+    "submitted": {
+      "title": "Document signé et soumis",
+      "description": "La version signée est disponible dans la file de validation de votre organisation."
+    },
+    "archived": {
+      "title": "Document archivé",
+      "description": "Le secrétariat a validé et archivé cette version. Elle ne peut plus être modifiée."
+    },
+    "correction": {
+      "title": "Retour du secrétariat"
+    },
+    "history": {
+      "title": "Historique des versions",
+      "version": "Version {version}"
+    }
+  },
+  "home": {
+    "eyebrow": "Espace documentaire",
+    "greeting": "Bonjour {name}",
+    "activeSpace": "Espace actif",
+    "templates": "{count} modèles configurés",
+    "drafts": "{count} brouillon(s)",
+    "toValidateTitle": "{count} documents attendent votre validation",
+    "toValidateHint": "Des membres ont signé et soumis leurs documents.",
+    "toValidateAction": "Ouvrir la file",
+    "quickActions": "Actions rapides",
+    "quickActionsHint": "Choisissez un document pour commencer",
+    "recent": "Documents récents",
+    "columnDocument": "Document",
+    "columnUpdated": "Dernière modification",
+    "columnStatus": "Statut",
+    "emptyTitle": "Aucun document pour le moment",
+    "emptyDescription": "Les documents que vous créez apparaîtront ici. Commencez par une action rapide."
+  },
+  "profile": {
+    "orgSpace": "Vous consultez l'espace {organisation}.",
+    "adminSpace": "Administration de la plateforme NEXUS.",
+    "identity": "Identité",
+    "commission": "Officier · {commission}",
+    "signatureNotice": "Votre signature n'est pas conservée dans votre profil : vous signez chaque document au moment de le valider.",
+    "appearanceHint": "Ce choix est mémorisé sur cet appareil.",
+    "security": "Sécurité",
+    "securityHint": "Changez le mot de passe de votre compte.",
+    "currentPassword": "Mot de passe actuel",
+    "newPassword": "Nouveau mot de passe",
+    "submit": "Mettre à jour le mot de passe",
+    "saved": "Mot de passe mis à jour."
+  },
+  "platform": {
+    "stats": {
+      "active": "Actives",
+      "pending": "En attente d'activation",
+      "disabled": "Désactivées"
+    },
+    "status": {
+      "active": "Active",
+      "pending": "En attente",
+      "disabled": "Désactivée"
+    },
+    "list": {
+      "description": "Les organisations clientes de NEXUS et leur Secrétaire Général.",
+      "searchPlaceholder": "Nom, code ou e-mail du SG",
+      "statusFilter": "Statut",
+      "allStatuses": "Tous les statuts",
+      "columnOrganisation": "Organisation",
+      "columnSg": "Secrétaire Général",
+      "columnMembers": "Membres",
+      "columnCreated": "Créée le",
+      "members": "{count} membres",
+      "noResultTitle": "Aucune organisation trouvée",
+      "noResultDescription": "Modifiez la recherche ou le filtre de statut.",
+      "sgPending": "Invitation envoyée"
+    },
+    "create": {
+      "back": "Organisations",
+      "description": "Créez un espace et invitez son Secrétaire Général.",
+      "sectionOrganisation": "L'organisation",
+      "name": "Nom de l'organisation",
+      "namePlaceholder": "Ex. Maison des Associations",
+      "code": "Code court",
+      "codeHint": "Affiché dans l'interface et dans les références. Majuscules, 3 à 12 caractères.",
+      "sectionSg": "Le Secrétaire Général",
+      "sgEmail": "E-mail du SG",
+      "sgEmailHint": "Il recevra un lien d'activation valable 7 jours pour choisir son mot de passe.",
+      "notice": "Le SG configurera ensuite l'espace (identité, mandat, modèles) et invitera les membres.",
+      "submit": "Créer et envoyer l'invitation",
+      "doneTitle": "Organisation créée",
+      "doneDescription": "Un lien d'activation a été envoyé à {email}.",
+      "doneOpen": "Voir la fiche",
+      "doneAnother": "Créer une autre organisation"
+    },
+    "detail": {
+      "back": "Organisations",
+      "createdAt": "Créée le {date}",
+      "info": "Informations",
+      "code": "Code",
+      "created": "Date de création",
+      "members": "Membres",
+      "signed": "Documents signés",
+      "sg": "Secrétaire Général",
+      "sgPendingName": "Compte pas encore activé",
+      "sgActive": "Compte activé",
+      "sgPendingNotice": "L'invitation a été envoyée le {date}. Le lien expire au bout de 7 jours.",
+      "resend": "Renvoyer le lien",
+      "resent": "Un nouveau lien d'activation vient d'être envoyé.",
+      "dangerZone": "Accès à l’espace",
+      "disableTitle": "Désactiver l'organisation",
+      "disableDescription": "Plus personne ne pourra se connecter à cet espace. Les documents sont conservés et la vérification publique reste possible.",
+      "disable": "Désactiver",
+      "disabledTitle": "Organisation désactivée",
+      "disabledDescription": "Les membres ne peuvent plus se connecter. Vous pouvez réactiver l’espace à tout moment.",
+      "enable": "Réactiver",
+      "notFoundTitle": "Organisation introuvable",
+      "notFoundDescription": "Cette organisation n’existe pas ou a été supprimée."
+    }
+  },
+  "signature": {
+    "eyebrow": "Version figée",
+    "title": "Signer et soumettre",
+    "description": "Tracez votre signature : elle est apposée sur cette version uniquement et n'est pas conservée dans votre profil.",
+    "back": "Retour",
+    "padTitle": "Zone de tracé de la signature",
+    "signingAs": "Vous signez en tant que",
+    "padLabel": "Zone de signature",
+    "padHint": "Au doigt, à la souris ou au stylet",
+    "padPlaceholder": "Signez ici",
+    "clear": "Effacer le tracé",
+    "message": "Message au secrétariat",
+    "messagePlaceholder": "Ex. Voici la première version du projet pour relecture.",
+    "consent": "J'ai relu cette version et je la signe en connaissance de cause.",
+    "submit": "Signer et transmettre"
+  },
+  "supervision": {
+    "eyebrow": "Supervision",
+    "restricted": {
+      "title": "Réservé au secrétariat",
+      "description": "Seul le Secrétaire Général valide et archive les documents soumis."
+    },
+    "queue": {
+      "description": "Documents soumis dans le mandat actif, les plus anciens en premier.",
+      "withData": "Avec soumissions",
+      "empty": "Aucune soumission",
+      "emptyTitle": "Rien à valider",
+      "emptyDescription": "Les documents signés et soumis par les membres apparaîtront ici."
+    },
+    "review": {
+      "message": "Message au secrétariat",
+      "notFoundTitle": "Soumission introuvable",
+      "notFoundDescription": "Ce document n'est pas, ou plus, en attente de validation."
+    },
+    "actions": {
+      "requestCorrection": "Renvoyer pour correction",
+      "archive": "Valider et archiver"
+    },
+    "correction": {
+      "title": "Renvoyer pour correction",
+      "reason": "Motif du retour",
+      "placeholder": "Ex. : Merci d'ajouter le montant prévu pour les plants.",
+      "hint": "Un motif est obligatoire pour renvoyer le document.",
+      "submit": "Renvoyer à l'auteur"
+    },
+    "archive": {
+      "title": "Valider et archiver",
+      "description": "{title} · Version {version}",
+      "confirm": "Confirmer"
+    },
+    "archives": {
+      "description": "Consultez les versions validées de votre organisation.",
+      "withData": "Avec archives",
+      "empty": "Aucune archive",
+      "emptyTitle": "Aucune archive pour le moment",
+      "emptyDescription": "Les versions validées par le secrétariat apparaîtront ici.",
+      "notFoundTitle": "Archive introuvable",
+      "notFoundDescription": "Cette version n'existe pas dans les archives de votre organisation."
+    }
+  },
+  "members": {
+    "eyebrow": "Administration",
+    "description": "Invitations et accès de {organisation}.",
+    "searchPlaceholder": "Nom ou adresse e-mail",
+    "noResultTitle": "Aucun membre trouvé",
+    "noResultDescription": "Modifiez la recherche.",
+    "you": "(vous)",
+    "status": {
+      "active": "Actif",
+      "invited": "Invité",
+      "disabled": "Désactivé"
+    },
+    "actions": {
+      "editRoles": "Modifier les rôles",
+      "disable": "Désactiver",
+      "enable": "Réactiver",
+      "resend": "Renvoyer l'invitation"
+    },
+    "roles": {
+      "title": "Modifier les rôles",
+      "save": "Enregistrer",
+      "orgAdminHint": "Valide et archive les documents, administre l’organisation.",
+      "mandateHint": "Officier et Directeur de projet dépendent du mandat : ils se règlent dans Affectations."
+    },
+    "invite": {
+      "title": "Inviter un membre",
+      "description": "La personne reçoit un lien pour choisir son mot de passe et activer son compte.",
+      "email": "Adresse e-mail",
+      "submit": "Envoyer l’invitation",
+      "sentTitle": "Invitation envoyée",
+      "sentDescription": "Un lien d’activation a été envoyé à {email}."
+    }
+  },
+  "assignments": {
+    "description": "Les rôles se cumulent et les affectations ne concernent que cette organisation et ce mandat.",
+    "mandate": "Mandat {year}",
+    "projectLeads": "Directeurs de projet",
+    "chooseMember": "Choisir un membre",
+    "select": "Sélectionner",
+    "declare": "Déclarer comme DP",
+    "remove": "Retirer",
+    "noProjectLead": "Aucun Directeur de projet pour ce mandat.",
+    "commissions": "Commissions du mandat",
+    "unassigned": "Non attribué",
+    "catalogHint": "Les 9 commissions sont fixes. Un officier peut en tenir plusieurs."
+  },
+  "configuration": {
+    "title": "Configuration de l’organisation",
+    "description": "Les changements s’appliquent uniquement à {organisation}.",
+    "save": "Enregistrer",
+    "saved": "Modifications enregistrées.",
+    "tabs": {
+      "identite": "Identité",
+      "mandats": "Mandats et réunions",
+      "modeles": "Modèles Word"
+    },
+    "identity": {
+      "title": "Identité",
+      "name": "Nom de l’organisation",
+      "code": "Sigle pour les fichiers",
+      "codeHint": "Repris dans le nom des fichiers Word et les références.",
+      "currency": "Devise (code ISO)",
+      "vocabulary": "Vocabulaire",
+      "commissionLabel": "Nom d’une commission",
+      "commissionHeadLabel": "Responsable d’une commission",
+      "validatorLabel": "Fonction de validation",
+      "logo": "Logo de l’organisation",
+      "logoHint": "PNG, JPG ou WebP · 512 Ko maximum.",
+      "logoFile": "Fichier du logo"
+    },
+    "mandates": {
+      "title": "Mandats et réunions",
+      "active": "Mandat actif",
+      "meetingTypes": "Types de réunion",
+      "meetingTypesHint": "Un intitulé par ligne. Seuls ces types seront proposés dans les procurations.",
+      "addTitle": "Ajouter un mandat",
+      "name": "Nom du nouveau mandat",
+      "start": "Date de début",
+      "end": "Date de fin",
+      "add": "Ajouter le mandat"
+    },
+    "templates": {
+      "heading": "Modèles propres à votre espace",
+      "description": "Importez vos fichiers .docx : leur mise en page est reprise telle quelle. Un nouveau modèle ne modifie pas les documents déjà créés.",
+      "count": "{count} modèles actifs",
+      "active": "Modèle actif · v{version}",
+      "newVersion": "Nouvelle version",
+      "title": "Intitulé du modèle",
+      "file": "Fichier Word (.docx)",
+      "tagsTitle": "Balises à placer dans votre Word",
+      "tags": "Placez {body} seul dans un paragraphe : le texte du document y sera inséré. Facultatives : {optional}.",
+      "questions": "Questions et rubriques",
+      "questionsHint": "Chaque réponse rejoint la rubrique choisie. Une question sans réponse devient une mention « à compléter ».",
+      "section": "Rubrique",
+      "key": "Clé technique",
+      "label": "Intitulé de la question",
+      "answer": "Type de réponse",
+      "answers": {
+        "short": "Texte court",
+        "long": "Texte long",
+        "number": "Nombre",
+        "date": "Date"
+      },
+      "required": "Champ obligatoire",
+      "moveUp": "Monter la question",
+      "remove": "Supprimer la question",
+      "addQuestion": "Ajouter une question",
+      "import": "Importer le modèle"
+    }
+  }
+}

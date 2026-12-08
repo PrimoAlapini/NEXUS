@@ -1,0 +1,12 @@
+# Fins de ligne LF partout (cohérent avec .editorconfig et Prettier)
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.webp binary
+*.woff binary
+*.woff2 binary
+*.pdf binary

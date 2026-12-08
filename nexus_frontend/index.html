@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="fr" data-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0b1011" />
+    <title>NEXUS</title>
+    <!--
+      Anti-flash : applique le mode choisi AVANT le premier affichage.
+      Doit rester synchronisé avec src/shared/theme/theme.ts (clé et valeurs).
+    -->
+    <script>
+      (function () {
+        var pref = 'dark';
+        try {
+          pref = localStorage.getItem('nexus-theme') || 'dark';
+        } catch (e) {}
+        var dark =
+          pref === 'system'
+            ? window.matchMedia('(prefers-color-scheme: dark)').matches
+            : pref !== 'light';
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

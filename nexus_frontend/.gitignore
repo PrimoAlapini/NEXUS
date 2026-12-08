@@ -1,0 +1,35 @@
+# Dépendances
+node_modules
+
+# Builds et caches
+dist
+*.tsbuildinfo
+.vite
+.eslintcache
+
+# Tests
+coverage
+playwright-report
+test-results
+blob-report
+playwright/.cache
+
+# Variables d'environnement (secrets) : seul .env.example est versionné
+.env
+.env.*
+!.env.example
+*.local
+
+# Logs
+*.log
+npm-debug.log*
+
+# Éditeurs et système
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+Thumbs.db
+
+# Claude Code (réglages locaux)
+.claude/settings.local.json

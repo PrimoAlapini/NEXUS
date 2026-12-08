@@ -1,0 +1,50 @@
+/** Chemins de l'application, au même endroit pour ne jamais les écrire en dur ailleurs. */
+export const ROUTES = {
+  home: '/',
+  health: '/health',
+
+  // Entrée (layout en deux colonnes)
+  login: '/connexion',
+  activation: '/activation',
+  forgotPassword: '/mot-de-passe-oublie',
+  resetPassword: '/reinitialisation',
+
+  // Public
+  verification: '/verification',
+
+  // Espace Super Admin
+  admin: '/admin',
+  adminOrganisations: '/admin/organisations',
+  adminNewOrganisation: '/admin/organisations/nouvelle',
+  adminProfile: '/admin/profil',
+
+  // Espace organisation
+  app: '/app',
+  profile: '/app/profil',
+  documents: '/app/documents',
+  newDocument: '/app/documents/nouveau',
+  archives: '/app/archives',
+  members: '/app/membres',
+  toValidate: '/app/a-valider',
+  assignments: '/app/affectations',
+  configuration: '/app/configuration',
+} as const;
+
+/** Fiche d'une organisation (Super Admin). */
+export const adminOrganisationPath = (id: number | string) => `/admin/organisations/${id}`;
+
+/** Démarrer un document d'un type donné (maquettes 07 à 10), ex. /app/documents/nouveau/dpj. */
+export const newDocumentPath = (type: string) => `${ROUTES.newDocument}/${type.toLowerCase()}`;
+
+/** Page d'un document (maquettes 11 à 16, 21). `state` : état de démo à afficher. */
+export const documentPath = (id: number | string, state?: string) =>
+  `${ROUTES.documents}/${id}${state ? `?etat=${state}` : ''}`;
+
+/** Examen d'une soumission par le SG (maquettes 19, 20, 22). */
+export const reviewPath = (id: number | string) => `${ROUTES.toValidate}/${id}`;
+
+/** Version archivée d'un document (maquette 24). */
+export const archivePath = (id: number | string) => `${ROUTES.archives}/${id}`;
+
+/** Signature d'un document (maquette 15). */
+export const signDocumentPath = (id: number | string) => `${ROUTES.documents}/${id}/signer`;

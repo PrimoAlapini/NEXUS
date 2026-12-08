@@ -1,0 +1,90 @@
+import { ArrowRight, Building2, FileStack, Inbox, Layers } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { DEMO_DOCUMENTS } from '@/features/documents';
+import { t } from '@/locales';
+import { ROUTES } from '@/shared/config/routes';
+import { DEMO_MANDATE_YEAR, DEMO_ORGANISATION, useDemoProfile } from '@/shared/demo';
+import { canCreateDocument, isOrgAdmin } from '@/shared/domain';
+import { useDemoState } from '@/shared/hooks/useDemoState';
+import { DemoStateBar } from '@/shared/ui/DemoStateBar';
+import { buttonClasses } from '@/shared/ui/styles';
+import { HomeHero } from '../components/HomeHero';
+import { QuickActions } from '../components/QuickActions';
+import { RecentDocuments } from '../components/RecentDocuments';
+import { DEMO_TEMPLATE_COUNT, DEMO_TO_VALIDATE_COUNT, RECENT_LIMIT } from '../demo';
+
+const STATES = ['withData', 'empty'] as const;
+
+/** Accueil de l'organisation (maquettes 03 et 04), adapté aux rôles du profil. */
+export function HomePage() {
+  const { user } = useDemoProfile();
+  const [state, setState] = useDemoState(STATES, 'withData');
+  const organisation = user.organisation ?? DEMO_ORGANISATION;
+
+  // Démo : on ne montre que les documents des types que le profil peut créer.
+  const documents =
+    state === 'empty'
+      ? []
+      : DEMO_DOCUMENTS.filter((document) => canCreateDocument(user.roles, document.type)).slice(
+          0,
+          RECENT_LIMIT,
+        );
+  const draftCount = documents.filter((document) => document.status === 'draft').length;
+
+  return (
+    <div className="space-y-8">
+      <DemoStateBar
+        value={state}
+        onChange={setState}
+        options={[
+          { value: 'withData', label: t('demo.state.withData') },
+          { value: 'empty', label: t('demo.state.empty') },
+        ]}
+      />
+
+      <div className="space-y-4">
+        <HomeHero
+          firstName={user.firstName}
+          organisationName={organisation.name}
+          mandateYear={DEMO_MANDATE_YEAR}
+        />
+        <ul className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted">
+          <li className="flex items-center gap-2">
+            <Building2 className="size-4 text-primary-text" aria-hidden />
+            {t('home.activeSpace')}
+            <strong className="font-bold text-foreground">{organisation.code}</strong>
+          </li>
+          <li className="flex items-center gap-2">
+            <Layers className="size-4 text-primary-text" aria-hidden />
+            {t('home.templates', { count: DEMO_TEMPLATE_COUNT })}
+          </li>
+          <li className="flex items-center gap-2">
+            <FileStack className="size-4 text-primary-text" aria-hidden />
+            {t('home.drafts', { count: draftCount })}
+          </li>
+        </ul>
+      </div>
+
+      {isOrgAdmin(user.roles) && (
+        <section className="flex flex-col gap-4 rounded-2xl border border-warning/40 bg-warning/10 p-5 sm:flex-row sm:items-center">
+          <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-warning/15 text-warning">
+            <Inbox className="size-5" aria-hidden />
+          </span>
+          <div className="flex-1">
+            <p className="font-semibold">
+              {t('home.toValidateTitle', { count: DEMO_TO_VALIDATE_COUNT })}
+            </p>
+            <p className="text-sm text-muted">{t('home.toValidateHint')}</p>
+          </div>
+          <Link to={ROUTES.toValidate} className={buttonClasses({ variant: 'secondary' })}>
+            {t('home.toValidateAction')}
+            <ArrowRight className="size-4" aria-hidden />
+          </Link>
+        </section>
+      )}
+
+      <QuickActions roles={user.roles} />
+      <RecentDocuments documents={documents} />
+    </div>
+  );
+}
