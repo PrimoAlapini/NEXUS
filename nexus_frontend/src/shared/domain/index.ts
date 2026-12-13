@@ -7,5 +7,4 @@ export {
   DOCUMENT_TYPES,
 } from './documents';
 export type { DocumentStatus, DocumentType } from './documents';
-export { COMMISSIONS } from './commissions';
 export type { AccountStatus, Commission, Organisation, User } from './models';

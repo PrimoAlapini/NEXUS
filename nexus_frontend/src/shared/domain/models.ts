@@ -9,7 +9,10 @@ export interface Organisation {
   status: 'active' | 'disabled';
 }
 
-/** Une des 9 commissions fixes (voir `COMMISSIONS`). */
+/**
+ * Une commission d'un mandat. Chaque SG crée les siennes : leur nombre et leurs noms
+ * changent d'une organisation à l'autre et d'un mandat à l'autre.
+ */
 export interface Commission {
   id: number;
   name: string;

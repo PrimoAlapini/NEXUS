@@ -18,7 +18,7 @@ type State = (typeof STATES)[number];
 const DEMO_RESULT: { labelKey: LocaleKey; value: string; mono?: boolean }[] = [
   { labelKey: 'verification.fields.organisation', value: 'Atelier Sillage' },
   { labelKey: 'verification.fields.type', value: 'Document de projet' },
-  { labelKey: 'verification.fields.reference', value: 'DPJ-2026-014', mono: true },
+  { labelKey: 'verification.fields.reference', value: 'SILLAGE-DPJ-2026-2026-014', mono: true },
   { labelKey: 'verification.fields.signatory', value: 'Lina Moreau' },
   { labelKey: 'verification.fields.role', value: 'Directrice de projet' },
   { labelKey: 'verification.fields.signedAt', value: '18 novembre 2026' },

@@ -201,6 +201,13 @@ export const router = createBrowserRouter([
               Component: (await import('@/features/configuration')).ConfigurationPage,
             }),
           },
+          {
+            path: ROUTES.onboarding,
+            handle: title('pages.onboarding'),
+            lazy: async () => ({
+              Component: (await import('@/features/configuration')).OnboardingPage,
+            }),
+          },
         ],
       },
     ],

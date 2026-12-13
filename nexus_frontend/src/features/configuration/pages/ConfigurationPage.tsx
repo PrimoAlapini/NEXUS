@@ -1,4 +1,4 @@
-import { Building2, CalendarDays, FileText, type LucideIcon } from 'lucide-react';
+import { Building2, CalendarDays, FileText, UsersRound, type LucideIcon } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import { t } from '@/locales';
 import { DEMO_ORGANISATION, useDemoProfile } from '@/shared/demo';
@@ -7,20 +7,22 @@ import { Badge } from '@/shared/ui/Badge';
 import { Eyebrow } from '@/shared/ui/Eyebrow';
 import { PageHeader } from '@/shared/ui/PageHeader';
 import { SecretariatOnly } from '@/shared/ui/SecretariatOnly';
+import { CommissionsTab } from '../components/CommissionsTab';
 import { IdentityTab } from '../components/IdentityTab';
 import { MandatesTab } from '../components/MandatesTab';
 import { TemplatesTab } from '../components/TemplatesTab';
 
-const TABS = ['identite', 'mandats', 'modeles'] as const;
+const TABS = ['identite', 'mandats', 'commissions', 'modeles'] as const;
 type Tab = (typeof TABS)[number];
 
 const TAB_ICONS: Record<Tab, LucideIcon> = {
   identite: Building2,
   mandats: CalendarDays,
+  commissions: UsersRound,
   modeles: FileText,
 };
 
-/** Configuration de l'organisation (maquettes 34 à 37), réservée au SG. */
+/** Configuration de l'organisation (maquettes 34 à 37, plus les commissions), réservée au SG. */
 export function ConfigurationPage() {
   return (
     <SecretariatOnly>
@@ -79,6 +81,7 @@ function Configuration() {
       <div role="tabpanel">
         {tab === 'identite' && <IdentityTab />}
         {tab === 'mandats' && <MandatesTab />}
+        {tab === 'commissions' && <CommissionsTab />}
         {tab === 'modeles' && <TemplatesTab organisationName={organisation.name} />}
       </div>
     </div>

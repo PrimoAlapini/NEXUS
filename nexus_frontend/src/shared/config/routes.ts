@@ -28,7 +28,13 @@ export const ROUTES = {
   toValidate: '/app/a-valider',
   assignments: '/app/affectations',
   configuration: '/app/configuration',
+  /** Onboarding : configuration de départ de l'organisation par son SG. */
+  onboarding: '/app/demarrage',
 } as const;
+
+/** Onglet de la configuration, ex. /app/configuration?onglet=commissions. */
+export const configurationPath = (tab: 'identite' | 'mandats' | 'commissions' | 'modeles') =>
+  `${ROUTES.configuration}?onglet=${tab}`;
 
 /** Fiche d'une organisation (Super Admin). */
 export const adminOrganisationPath = (id: number | string) => `/admin/organisations/${id}`;

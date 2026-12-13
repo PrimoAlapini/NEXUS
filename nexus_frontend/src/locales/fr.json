@@ -64,7 +64,8 @@
     "startDocument": "Nouveau document",
     "sign": "Signature",
     "review": "Examen",
-    "archive": "Version archivée"
+    "archive": "Version archivée",
+    "onboarding": "Configuration de départ"
   },
   "demo": {
     "label": "Profil de démo",
@@ -85,6 +86,7 @@
       "notFound": "Introuvable",
       "withData": "Avec documents",
       "empty": "Aucun document",
+      "setup": "Configuration à terminer",
       "created": "Organisation créée",
       "active": "Active",
       "pending": "En attente",
@@ -388,7 +390,12 @@
     "columnUpdated": "Dernière modification",
     "columnStatus": "Statut",
     "emptyTitle": "Aucun document pour le moment",
-    "emptyDescription": "Les documents que vous créez apparaîtront ici. Commencez par une action rapide."
+    "emptyDescription": "Les documents que vous créez apparaîtront ici. Commencez par une action rapide.",
+    "setupTitle": "Terminez la configuration de votre espace",
+    "setupHint": "Identité, mandat, commissions, modèles et membres : vos membres pourront ensuite créer leurs documents.",
+    "setupAction": "Reprendre la configuration",
+    "preparingTitle": "Espace en préparation",
+    "preparingHint": "Le secrétariat termine la configuration de l’espace. Vous pourrez créer vos documents dès qu’elle sera terminée."
   },
   "profile": {
     "orgSpace": "Vous consultez l'espace {organisation}.",
@@ -576,7 +583,8 @@
     "noProjectLead": "Aucun Directeur de projet pour ce mandat.",
     "commissions": "Commissions du mandat",
     "unassigned": "Non attribué",
-    "catalogHint": "Les 9 commissions sont fixes. Un officier peut en tenir plusieurs."
+    "catalogHint": "Un officier peut tenir plusieurs commissions. Les commissions du mandat se créent dans la configuration.",
+    "manageCommissions": "Gérer les commissions"
   },
   "configuration": {
     "title": "Configuration de l’organisation",
@@ -586,6 +594,7 @@
     "tabs": {
       "identite": "Identité",
       "mandats": "Mandats et réunions",
+      "commissions": "Commissions",
       "modeles": "Modèles Word"
     },
     "identity": {
@@ -612,6 +621,28 @@
       "start": "Date de début",
       "end": "Date de fin",
       "add": "Ajouter le mandat"
+    },
+    "commissions": {
+      "title": "Commissions du mandat",
+      "description": "Leur nombre et leurs noms vous appartiennent, et peuvent changer d’un mandat à l’autre.",
+      "count": "{count} commission(s)",
+      "mandate": "Mandat",
+      "activeOption": "{name} · mandat actif",
+      "name": "Nouvelle commission",
+      "namePlaceholder": "Ex. Finances",
+      "nameOf": "Nom de la commission {position}",
+      "add": "Ajouter",
+      "moveUp": "Monter la commission",
+      "moveDown": "Descendre la commission",
+      "remove": "Supprimer la commission",
+      "duplicate": "Une commission porte déjà ce nom dans ce mandat.",
+      "invalid": "Chaque commission doit avoir un nom, différent des autres.",
+      "emptyTitle": "Aucune commission pour ce mandat",
+      "emptyDescription": "Ajoutez-les une par une, ou repartez de celles du mandat précédent.",
+      "copy": "Recopier les {count} commissions du mandat {mandate}",
+      "officersHint": "Les officiers de chaque commission se désignent dans les affectations.",
+      "officersLink": "Ouvrir les affectations",
+      "inactiveHint": "Ce mandat n’est pas actif : ses commissions servent quand il le devient."
     },
     "templates": {
       "heading": "Modèles propres à votre espace",
@@ -640,6 +671,72 @@
       "remove": "Supprimer la question",
       "addQuestion": "Ajouter une question",
       "import": "Importer le modèle"
+    }
+  },
+  "onboarding": {
+    "eyebrow": "Premiers pas",
+    "title": "Configurons {organisation}",
+    "description": "Quelques étapes pour préparer votre espace. Tout reste modifiable ensuite dans la configuration.",
+    "progress": "Étapes de la configuration",
+    "stepOf": "Étape {current} sur {total} ·",
+    "previous": "Précédent",
+    "next": "Suivant",
+    "skip": "Plus tard",
+    "finish": "Terminer la configuration",
+    "steps": {
+      "identite": {
+        "title": "Identité",
+        "description": "Nom, sigle, devise et vocabulaire."
+      },
+      "mandat": {
+        "title": "Premier mandat",
+        "description": "Ses dates et vos types de réunion."
+      },
+      "commissions": {
+        "title": "Commissions",
+        "description": "Celles de ce mandat, à votre façon."
+      },
+      "modeles": {
+        "title": "Modèles Word",
+        "description": "Un fichier par type de document."
+      },
+      "membres": {
+        "title": "Membres",
+        "description": "Invitez les personnes de l’organisation."
+      }
+    },
+    "identity": {
+      "vocabularyHint": "Les mots employés dans les documents et l’interface de votre organisation."
+    },
+    "mandate": {
+      "nameHint": "Ex. 2026, ou 2025-2026.",
+      "activeNotice": "Ce premier mandat devient le mandat actif. Vous pourrez en préparer d’autres plus tard."
+    },
+    "commissions": {
+      "hint": "Ajoutez les commissions de ce mandat dans l’ordre où vous voulez les voir. Les officiers seront désignés à la fin.",
+      "required": "Ajoutez au moins une commission pour continuer."
+    },
+    "templates": {
+      "hint": "Importez le fichier .docx de chaque type. Sans modèle, ce type de document ne peut pas être créé.",
+      "imported": "Fichier choisi",
+      "questionsNotice": "Les questions de chaque modèle se règlent ensuite dans Configuration › Modèles Word."
+    },
+    "members": {
+      "hint": "Chaque personne reçoit un lien pour activer son compte. Officiers et Directeurs de projet se désignent ensuite dans les affectations.",
+      "add": "Ajouter",
+      "remove": "Retirer {email}",
+      "invalidEmail": "Adresse e-mail invalide.",
+      "duplicateEmail": "Cette adresse est déjà dans la liste."
+    },
+    "done": {
+      "title": "Votre espace est prêt",
+      "description": "{organisation} est configurée : vos membres peuvent maintenant l’utiliser.",
+      "commissions": "{count} commission(s)",
+      "templates": "{count} modèle(s) importé(s)",
+      "invitations": "{count} invitation(s) envoyée(s)",
+      "next": "Dernière étape : désigner les officiers des commissions et les Directeurs de projet du mandat.",
+      "assignments": "Faire les affectations",
+      "home": "Aller à l’accueil"
     }
   }
 }

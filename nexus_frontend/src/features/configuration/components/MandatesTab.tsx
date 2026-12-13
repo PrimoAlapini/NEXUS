@@ -13,7 +13,7 @@ import { SectionCard } from './SectionCard';
 
 /**
  * Mandats et types de réunion (maquette 35).
- * Les commissions sont fixes : pas de catalogue ici, le SG les attribue dans Affectations.
+ * Les commissions de chaque mandat se créent dans l'onglet Commissions.
  */
 export function MandatesTab() {
   const [active, setActive] = useState(DEMO_ACTIVE_MANDATE);

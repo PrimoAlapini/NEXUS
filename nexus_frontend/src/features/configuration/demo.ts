@@ -1,4 +1,5 @@
-import type { DocumentType } from '@/shared/domain';
+import { DEMO_COMMISSIONS, DEMO_PREVIOUS_COMMISSIONS } from '@/shared/demo';
+import type { Commission, DocumentType } from '@/shared/domain';
 
 /* DONNÉES DE DÉMO (temporaires) de la configuration. Remplacées par l'API plus tard. */
 
@@ -12,13 +13,39 @@ export const DEMO_IDENTITY = {
   validatorLabel: 'Secrétariat général',
 };
 
-/** Mandats de l'organisation (maquette 35), du plus récent au plus ancien. */
-export const DEMO_ACTIVE_MANDATE = { name: '2026', start: '2026-01-01', end: '2026-12-31' };
+export interface Mandate {
+  name: string;
+  /** Dates ISO. */
+  start: string;
+  end: string;
+}
 
-export const DEMO_MANDATES = [
+/** Mandats de l'organisation (maquette 35), du plus récent au plus ancien. */
+export const DEMO_ACTIVE_MANDATE: Mandate = {
+  name: '2026',
+  start: '2026-01-01',
+  end: '2026-12-31',
+};
+
+export const DEMO_MANDATES: Mandate[] = [
+  // Préparé à l'avance, encore sans commissions : le SG peut recopier celles de 2026.
+  { name: '2027', start: '2027-01-01', end: '2027-12-31' },
   DEMO_ACTIVE_MANDATE,
   { name: '2025', start: '2025-01-01', end: '2025-12-31' },
 ];
+
+/** Commissions de chaque mandat, par nom de mandat. Absent : aucune commission. */
+export const DEMO_COMMISSIONS_BY_MANDATE: Record<string, readonly Commission[]> = {
+  '2026': DEMO_COMMISSIONS,
+  '2025': DEMO_PREVIOUS_COMMISSIONS,
+};
+
+/** Mandat qui précède celui-ci dans le temps (source de la recopie des commissions). */
+export function previousMandate(mandate: Mandate): Mandate | undefined {
+  return DEMO_MANDATES.filter((other) => other.start < mandate.start).sort((a, b) =>
+    b.start.localeCompare(a.start),
+  )[0];
+}
 
 export const DEMO_MEETING_TYPES = ['Assemblée des membres', 'Conseil de coordination'];
 
