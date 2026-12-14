@@ -3,7 +3,8 @@ import type { FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { t } from '@/locales';
 import { documentPath } from '@/shared/config/routes';
-import { COMMISSIONS, type Commission, type DocumentType } from '@/shared/domain';
+import { DEMO_COMMISSIONS } from '@/shared/demo';
+import type { Commission, DocumentType } from '@/shared/domain';
 import { Button } from '@/shared/ui/Button';
 import { Card } from '@/shared/ui/Card';
 import { Field } from '@/shared/ui/Field';
@@ -16,13 +17,13 @@ interface ContextFormProps {
   type: Exclude<DocumentType, 'PRO'>;
   organisationName: string;
   /** Commissions attribuées au compte pour le mandat courant. */
-  commissions: Commission[];
+  commissions: readonly Commission[];
 }
 
 /**
  * Contexte du document avant le questionnaire (maquettes 07 à 09). Les champs dépendent du type :
  * projet et date (DPJ), commission et mois (RMC), projet et période (RPJ).
- * Le rapport mensuel ne propose que les commissions attribuées à l'officier.
+ * Le DPJ propose les commissions du mandat actif ; le rapport mensuel, seulement celles de l'officier.
  */
 export function ContextForm({ type, organisationName, commissions }: ContextFormProps) {
   const navigate = useNavigate();
@@ -72,7 +73,7 @@ export function ContextForm({ type, organisationName, commissions }: ContextForm
             <Field label={t('documents.start.plannedDate')}>
               {(control) => <Input type="date" defaultValue="2026-12-12" {...control} />}
             </Field>
-            {commissionSelect(COMMISSIONS, true)}
+            {commissionSelect(DEMO_COMMISSIONS, true)}
           </>
         )}
 

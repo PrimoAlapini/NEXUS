@@ -1,8 +1,9 @@
 import { BriefcaseBusiness, Plus, UsersRound } from 'lucide-react';
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { t } from '@/locales';
-import { DEMO_MANDATE_YEAR, fullName } from '@/shared/demo';
-import { COMMISSIONS } from '@/shared/domain';
+import { configurationPath } from '@/shared/config/routes';
+import { DEMO_COMMISSIONS, DEMO_MANDATE_YEAR, fullName } from '@/shared/demo';
 import { Avatar } from '@/shared/ui/Avatar';
 import { Badge } from '@/shared/ui/Badge';
 import { Button } from '@/shared/ui/Button';
@@ -127,7 +128,7 @@ function ProjectLeadsCard() {
 function CommissionsCard() {
   return (
     <SectionCard icon={UsersRound} title={t('assignments.commissions')}>
-      {COMMISSIONS.map((commission) => (
+      {DEMO_COMMISSIONS.map((commission) => (
         <Field key={commission.id} label={commission.name}>
           {(control) => (
             <Select defaultValue={DEMO_COMMISSION_OFFICERS[commission.id] ?? ''} {...control}>
@@ -141,7 +142,15 @@ function CommissionsCard() {
           )}
         </Field>
       ))}
-      <p className="text-xs text-muted">{t('assignments.catalogHint')}</p>
+      <p className="text-xs text-muted">
+        {t('assignments.catalogHint')}{' '}
+        <Link
+          to={configurationPath('commissions')}
+          className="font-semibold text-primary-text hover:underline"
+        >
+          {t('assignments.manageCommissions')}
+        </Link>
+      </p>
     </SectionCard>
   );
 }

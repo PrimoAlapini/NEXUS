@@ -169,7 +169,7 @@ export interface SignatureInfo {
 export const DEMO_RECEIPT: SignatureInfo = {
   signatory: 'Lina Moreau',
   role: 'Directrice de projet',
-  reference: 'SILLAGE-DPJ-2026-015',
+  reference: 'SILLAGE-DPJ-2026-2026-015',
   code: '23LC-TE2T',
   fingerprint: '835ebf4a861d8253e6f809846ef741559cb5d6520c977e3f75eebf21ba6eac40',
   signedAt: '2026-11-24',
@@ -179,7 +179,7 @@ export const DEMO_RECEIPT: SignatureInfo = {
 export const DEMO_CORRECTION_MESSAGE =
   "Merci d'ajouter le montant prévu pour les plants et l'outillage partagé.";
 
-/** Listes des formulaires de démarrage (maquettes 07 à 10). Les commissions : `COMMISSIONS`. */
+/** Listes des formulaires de démarrage (maquettes 07 à 10). Les commissions : `DEMO_COMMISSIONS`. */
 export const DEMO_MEETINGS = [
   'Assemblée des membres',
   "Conseil d'administration",

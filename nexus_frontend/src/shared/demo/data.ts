@@ -1,4 +1,4 @@
-import { COMMISSIONS, type Organisation, type Role, type User } from '@/shared/domain';
+import type { Commission, Organisation, Role, User } from '@/shared/domain';
 
 /*
  * DONNÉES DE DÉMO (temporaires)
@@ -15,6 +15,32 @@ export const DEMO_ORGANISATION: Organisation = {
 };
 
 export const DEMO_MANDATE_YEAR = 2026;
+
+/**
+ * Commissions du mandat actif, créées par le SG (Configuration › Commissions).
+ * Ce sont celles du seed backend ; une autre organisation, ou un autre mandat, aura les siennes.
+ */
+export const DEMO_COMMISSIONS = [
+  { id: 1, name: 'Affaires et Entrepreneuriat' },
+  { id: 2, name: 'Communication et Marketing' },
+  { id: 3, name: 'Croissance et Développement' },
+  { id: 4, name: 'Finances' },
+  { id: 5, name: 'Formation' },
+  { id: 6, name: 'Management' },
+  { id: 7, name: 'Projets et Thème Principal' },
+  { id: 8, name: 'Relations Extérieures' },
+  { id: 9, name: 'Secrétariat' },
+] as const satisfies readonly Commission[];
+
+/** Commissions du mandat précédent : moins nombreuses, pour montrer qu'elles varient. */
+export const DEMO_PREVIOUS_COMMISSIONS: readonly Commission[] = [
+  { id: 101, name: 'Affaires et Entrepreneuriat' },
+  { id: 102, name: 'Communication' },
+  { id: 103, name: 'Finances' },
+  { id: 104, name: 'Formation' },
+  { id: 105, name: 'Projets' },
+  { id: 106, name: 'Secrétariat' },
+];
 
 /** Un utilisateur de démo par profil (le profil = son rôle principal). */
 export const DEMO_USERS: Record<Role, User> = {
@@ -46,7 +72,7 @@ export const DEMO_USERS: Record<Role, User> = {
     roles: ['member', 'unit_head'],
     status: 'active',
     organisation: DEMO_ORGANISATION,
-    commissions: [COMMISSIONS[1], COMMISSIONS[7]],
+    commissions: [DEMO_COMMISSIONS[1], DEMO_COMMISSIONS[7]],
   },
   project_lead: {
     id: 4,
