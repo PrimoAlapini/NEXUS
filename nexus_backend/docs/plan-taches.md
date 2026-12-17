@@ -1,6 +1,6 @@
 # NEXUS : plan des tâches backend
 
-> Statut : **validé** le 17 décembre 2026. Lots 0 et 1 terminés ; prochain : lot 2.
+> Statut : **validé** le 17 décembre 2026. Lots 0, 1 et 2 terminés ; prochain : lot 3.
 > Compte rendu de chaque lot : dossier `rapports/` à la racine du projet.
 > Références : [architecture-bdd.md](./architecture-bdd.md) (schéma), [contrat-api.md](./contrat-api.md) (contrat avec le frontend).
 
@@ -59,11 +59,11 @@ Chaque lot livre des routes testées **et** les écrans correspondants branchés
 
 ### Lot 2 : Super Admin
 
-- [ ] `GET /admin/organisations` et `GET /admin/organisations/{id}` (statut, SG, nombre de membres et de documents signés)
-- [ ] `POST /admin/organisations` : crée l'espace et invite le SG
-- [ ] Renvoyer l'invitation du SG
-- [ ] Désactiver (ferme les sessions de ses membres), réactiver, supprimer logiquement
-- [ ] Frontend : écrans `/admin`
+- [x] `GET /admin/organisations` et `GET /admin/organisations/{id}` (statut, SG, nombre de membres et de documents signés)
+- [x] `POST /admin/organisations` : crée l'espace et invite le SG
+- [x] Renvoyer l'invitation du SG
+- [x] Désactiver (ferme les sessions de ses membres), réactiver, supprimer logiquement
+- [x] Frontend : écrans `/admin`
 
 **Terminé quand** : une organisation créée par le Super Admin a un SG qui active son compte.
 

@@ -2,7 +2,7 @@
 
 Ce que l'API garantit et ce que le client Axios du frontend (`nexus_frontend/src/shared/api`) en attend.
 
-> À jour au 17 décembre 2026 : socle et **authentification (lot 1)**. Chaque lot ajoute ses routes ici.
+> À jour au 17 décembre 2026 : socle, **authentification (lot 1)** et **Super Admin (lot 2)**. Chaque lot ajoute ses routes ici.
 > Version interactive, générée depuis le code : `http://localhost:8000/api/docs` (désactivée en production).
 
 ## 1. Règles communes
@@ -63,6 +63,9 @@ Le frontend en tire `fieldErrors = { "email": ["Ce champ est obligatoire."] }` :
 | `organisation_disabled` | 403 | Organisation désactivée |
 | `forbidden` | 403 | Rôle insuffisant |
 | `csrf_invalid` | 403 | Jeton CSRF absent ou périmé |
+| `organisation_not_found` | 404 | Organisation inconnue ou supprimée |
+| `organisation_disabled` | 409 | Invitation renvoyée alors que l'organisation est désactivée |
+| `already_activated` | 409 | Invitation renvoyée alors que le SG a déjà activé son compte |
 | `link_expired` | 410 | Lien inconnu, expiré, remplacé ou déjà utilisé |
 | `too_many_attempts` | 429 | Limite atteinte ; en-tête `Retry-After` en secondes |
 
@@ -137,6 +140,51 @@ Un nouveau lien annule le précédent du même type. Le jeton est envoyé à l'A
 | Connexions ratées, même adresse IP | 30 par 15 minutes |
 | Réinitialisation, même adresse IP et même e-mail | 3 e-mails par heure ; au-delà, 204 sans envoi |
 | Réinitialisation, même adresse IP | 20 demandes par heure |
+
+### Super Admin : organisations
+
+Toutes ces routes exigent le rôle `super_admin` : 401 sans session, 403 `forbidden` pour tout autre compte, SG compris. Avec un identifiant inconnu : 404 `organisation_not_found`.
+
+| Route | Corps envoyé | Succès | Erreurs propres à la route |
+| --- | --- | --- | --- |
+| `GET /admin/organisations` | | 200 `PlatformOrganisation[]`, par nom | |
+| `POST /admin/organisations` | `{ name, code, sgEmail }` | 201 `PlatformOrganisation`, lien d'activation envoyé au SG | 422 sur `name`, `code`, `sgEmail` |
+| `GET /admin/organisations/{id}` | | 200 `PlatformOrganisation` | |
+| `POST /admin/organisations/{id}/invitation` | | 200 `PlatformOrganisation`, nouveau lien envoyé ; le précédent est annulé | 409 `already_activated`, 409 `organisation_disabled` |
+| `POST /admin/organisations/{id}/disable` | | 200 `PlatformOrganisation`, membres déconnectés | |
+| `POST /admin/organisations/{id}/enable` | | 200 `PlatformOrganisation` | |
+| `DELETE /admin/organisations/{id}` | | 204, suppression logique | |
+
+Désactiver une organisation déjà désactivée (ou réactiver une organisation active) répond 200 sans rien changer.
+
+`PlatformOrganisation` (`src/features/platform/types.ts`) :
+
+```json
+{
+  "id": 2,
+  "name": "Maison des Associations",
+  "code": "MDA",
+  "status": "pending",
+  "onboardingCompleted": false,
+  "sg": {
+    "name": null,
+    "email": "secretariat@mda.test",
+    "status": "invited",
+    "invitedAt": "2026-12-17T10:00:00Z",
+    "invitationExpiresAt": "2026-12-24T10:00:00Z"
+  },
+  "members": 0,
+  "signedDocuments": 0,
+  "createdAt": "2026-12-17T10:00:00Z"
+}
+```
+
+- `status` : `disabled` si l'organisation est désactivée, sinon `pending` tant qu'aucun SG n'a activé son compte, sinon `active`.
+- `sg` : s'il y a plusieurs SG, le premier dont le compte est actif. `null` s'il n'y en a aucun. `name` est `null` avant l'activation ; les dates d'invitation sont `null` si aucun lien n'a été envoyé.
+- `members` : comptes **actifs** (SG compris, ni invités ni désactivés). `signedDocuments` : documents signés au moins une fois.
+- `code` : de 3 à 12 lettres sans accent ou chiffres, mis en majuscules par l'API, unique parmi les organisations non supprimées.
+- `sgEmail` : ne doit appartenir à aucun compte NEXUS existant.
+- Suppression : l'espace et ses comptes disparaissent, les données restent en base. Le code et les adresses e-mail redeviennent disponibles. Aucune route ne permet de revenir en arrière.
 
 ## 3. Protéger une nouvelle route
 

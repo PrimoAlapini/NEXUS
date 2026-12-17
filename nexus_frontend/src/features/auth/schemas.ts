@@ -1,17 +1,6 @@
 import { z } from 'zod';
 import { t } from '@/locales';
-
-const required = () => z.string().min(1, t('auth.validation.required'));
-
-const name = () =>
-  z.string().trim().min(1, t('auth.validation.required')).max(100, t('auth.validation.tooLong'));
-
-const email = () =>
-  z
-    .string()
-    .trim()
-    .min(1, t('auth.validation.required'))
-    .regex(/^[^\s@]+@[^\s@]+\.[^\s@]+$/, t('auth.validation.email'));
+import { email, name, required } from '@/shared/lib/schemas';
 
 /** Règles du mot de passe, les mêmes que côté API (app/models/credentials.py). */
 export const PASSWORD_RULES = {

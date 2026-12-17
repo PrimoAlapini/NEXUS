@@ -71,7 +71,6 @@
   "demo": {
     "states": "Aperçu",
     "state": {
-      "form": "Formulaire",
       "input": "Saisie",
       "found": "Reconnu",
       "fileMatch": "Fichier conforme",
@@ -81,10 +80,6 @@
       "withData": "Avec documents",
       "empty": "Aucun document",
       "setup": "Configuration à terminer",
-      "created": "Organisation créée",
-      "active": "Active",
-      "pending": "En attente",
-      "orgDisabled": "Désactivée",
       "questionnaire": "Questionnaire",
       "draft": "Brouillon",
       "ready": "Prêt à signer",
@@ -428,7 +423,7 @@
     },
     "list": {
       "description": "Les organisations clientes de NEXUS et leur Secrétaire Général.",
-      "searchPlaceholder": "Nom, code ou e-mail du SG",
+      "searchPlaceholder": "Nom, code ou SG",
       "statusFilter": "Statut",
       "allStatuses": "Tous les statuts",
       "columnOrganisation": "Organisation",
@@ -438,7 +433,10 @@
       "members": "{count} membres",
       "noResultTitle": "Aucune organisation trouvée",
       "noResultDescription": "Modifiez la recherche ou le filtre de statut.",
-      "sgPending": "Invitation envoyée"
+      "sgPending": "Invitation envoyée",
+      "oneMember": "{count} membre",
+      "emptyTitle": "Aucune organisation",
+      "emptyDescription": "Créez la première organisation et invitez son Secrétaire Général."
     },
     "create": {
       "back": "Organisations",
@@ -447,29 +445,29 @@
       "name": "Nom de l'organisation",
       "namePlaceholder": "Ex. Maison des Associations",
       "code": "Code court",
-      "codeHint": "Affiché dans l'interface et dans les références. Majuscules, 3 à 12 caractères.",
+      "codeHint": "Repris dans les références des documents. De 3 à 12 lettres ou chiffres.",
       "sectionSg": "Le Secrétaire Général",
       "sgEmail": "E-mail du SG",
       "sgEmailHint": "Il recevra un lien d'activation valable 7 jours pour choisir son mot de passe.",
       "notice": "Le SG configurera ensuite l'espace (identité, mandat, modèles) et invitera les membres.",
       "submit": "Créer et envoyer l'invitation",
       "doneTitle": "Organisation créée",
-      "doneDescription": "Un lien d'activation a été envoyé à {email}.",
+      "doneDescription": "L'espace {name} est prêt. Un lien d'activation est envoyé à {email}.",
       "doneOpen": "Voir la fiche",
-      "doneAnother": "Créer une autre organisation"
+      "doneAnother": "Créer une autre organisation",
+      "codeInvalid": "De 3 à 12 lettres sans accent ou chiffres, sans espace."
     },
     "detail": {
       "back": "Organisations",
-      "createdAt": "Créée le {date}",
       "info": "Informations",
       "code": "Code",
       "created": "Date de création",
-      "members": "Membres",
+      "members": "Membres actifs",
       "signed": "Documents signés",
       "sg": "Secrétaire Général",
       "sgPendingName": "Compte pas encore activé",
       "sgActive": "Compte activé",
-      "sgPendingNotice": "L'invitation a été envoyée le {date}. Le lien expire au bout de 7 jours.",
+      "sgPendingNotice": "Invitation envoyée le {sent}. Le lien fonctionne jusqu'au {expires}.",
       "resend": "Renvoyer le lien",
       "resent": "Un nouveau lien d'activation vient d'être envoyé.",
       "dangerZone": "Accès à l’espace",
@@ -480,7 +478,29 @@
       "disabledDescription": "Les membres ne peuvent plus se connecter. Vous pouvez réactiver l’espace à tout moment.",
       "enable": "Réactiver",
       "notFoundTitle": "Organisation introuvable",
-      "notFoundDescription": "Cette organisation n’existe pas ou a été supprimée."
+      "notFoundDescription": "Cette organisation n’existe pas ou a été supprimée.",
+      "onboardingDone": "Le Secrétaire Général a terminé la configuration de départ.",
+      "onboardingPending": "La configuration de départ n'est pas encore terminée.",
+      "sgDisabled": "Compte désactivé",
+      "sgMissing": "Cette organisation n'a pas de Secrétaire Général.",
+      "sgNeverInvited": "Aucun lien d'activation n'a encore été envoyé.",
+      "enabledToast": "Organisation réactivée.",
+      "disabledToast": "Organisation désactivée.",
+      "deleteTitle": "Supprimer l'organisation",
+      "deleteDescription": "L'espace et tous ses comptes disparaissent de NEXUS. Pour une fermeture provisoire, désactivez plutôt l'organisation.",
+      "delete": "Supprimer"
+    },
+    "disable": {
+      "title": "Désactiver {name} ?",
+      "description": "Les membres connectés seront déconnectés et personne ne pourra plus se connecter. Vous pourrez réactiver l'espace à tout moment.",
+      "confirm": "Désactiver"
+    },
+    "delete": {
+      "title": "Supprimer {name} ?",
+      "description": "L'espace et tous ses comptes seront supprimés. Cette action ne peut pas être annulée depuis l'application.",
+      "typeCode": "Pour confirmer, saisissez le code {code}",
+      "confirm": "Supprimer définitivement",
+      "done": "{name} a été supprimée."
     }
   },
   "signature": {

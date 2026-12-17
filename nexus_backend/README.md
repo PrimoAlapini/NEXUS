@@ -94,7 +94,7 @@ Documentation interactive des routes : `http://localhost:8000/api/docs` (désact
 
 Sans `SMTP_HOST` dans `.env`, les e-mails (activation, mot de passe oublié) s'affichent **dans la console de l'API**, avec leur lien. Pour un envoi réel, remplir les variables `SMTP_*` et `MAIL_FROM` ; `FRONTEND_URL` sert à construire les liens.
 
-Envoyer ou renvoyer le lien d'activation d'un compte invité :
+Le Super Admin invite les SG depuis `/admin/organisations`. Pour les autres comptes invités, en attendant l'écran des membres (lot 4) :
 
 ```bash
 python -m app.commands.invite louise@jci-cotonou-etoile.test

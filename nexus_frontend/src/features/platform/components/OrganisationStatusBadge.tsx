@@ -1,6 +1,6 @@
 import { t } from '@/locales';
 import { Badge, type BadgeTone } from '@/shared/ui/Badge';
-import type { PlatformOrganisationStatus } from '../demo';
+import type { PlatformOrganisationStatus } from '../types';
 
 const TONES: Record<PlatformOrganisationStatus, BadgeTone> = {
   active: 'success',

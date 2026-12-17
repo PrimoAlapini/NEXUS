@@ -13,7 +13,7 @@ class View(BaseModel):
     model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True, from_attributes=True)
 
 
-def _check_printable(value: str) -> str:
+def check_printable(value: str) -> str:
     # PostgreSQL refuse le caractère nul, et un retour à la ligne n'a rien à faire dans un nom.
     if not value.isprintable():
         raise ValueError("Ce texte contient un caractère non autorisé.")
@@ -34,5 +34,5 @@ Email = Annotated[
 Name = Annotated[
     str,
     StringConstraints(strip_whitespace=True, min_length=1, max_length=100),
-    AfterValidator(_check_printable),
+    AfterValidator(check_printable),
 ]

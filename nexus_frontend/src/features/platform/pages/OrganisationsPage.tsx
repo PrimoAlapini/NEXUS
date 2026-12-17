@@ -6,15 +6,14 @@ import { adminOrganisationPath, ROUTES } from '@/shared/config/routes';
 import { formatDate } from '@/shared/lib/format';
 import { EmptyState } from '@/shared/ui/EmptyState';
 import { Input } from '@/shared/ui/Input';
+import { LoadError } from '@/shared/ui/LoadError';
 import { PageHeader } from '@/shared/ui/PageHeader';
 import { Select } from '@/shared/ui/Select';
+import { Spinner } from '@/shared/ui/Spinner';
 import { buttonClasses } from '@/shared/ui/styles';
+import { useOrganisations } from '../api';
 import { OrganisationStatusBadge } from '../components/OrganisationStatusBadge';
-import {
-  DEMO_PLATFORM_ORGANISATIONS,
-  PLATFORM_STATUSES,
-  type PlatformOrganisationStatus,
-} from '../demo';
+import { PLATFORM_STATUSES, type PlatformOrganisationStatus } from '../types';
 
 const STAT_ICONS = { active: Building2, pending: Clock, disabled: PowerOff };
 const COLUMNS = 'lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1.2fr)_7rem_9rem_8rem_1.5rem]';
@@ -24,15 +23,20 @@ export function OrganisationsPage() {
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState<PlatformOrganisationStatus | ''>('');
 
-  // Filtre d'affichage sur les données de démo (le serveur filtrera plus tard).
+  const { data: all, error, isFetching, refetch } = useOrganisations();
+
+  // La liste entière est chargée (les compteurs en ont besoin) : le filtre se fait ici.
   const query = search.trim().toLowerCase();
-  const organisations = DEMO_PLATFORM_ORGANISATIONS.filter(
+  const organisations = (all ?? []).filter(
     (organisation) =>
       (!status || organisation.status === status) &&
       (!query ||
-        [organisation.name, organisation.code, organisation.sg.email].some((value) =>
-          value.toLowerCase().includes(query),
-        )),
+        [
+          organisation.name,
+          organisation.code,
+          organisation.sg?.name ?? '',
+          organisation.sg?.email ?? '',
+        ].some((value) => value.toLowerCase().includes(query))),
   );
 
   return (
@@ -52,7 +56,7 @@ export function OrganisationsPage() {
       <ul className="grid gap-3 sm:grid-cols-3">
         {PLATFORM_STATUSES.map((value) => {
           const Icon = STAT_ICONS[value];
-          const count = DEMO_PLATFORM_ORGANISATIONS.filter((o) => o.status === value).length;
+          const count = all?.filter((o) => o.status === value).length ?? '–';
           return (
             <li
               key={value}
@@ -102,7 +106,21 @@ export function OrganisationsPage() {
         </label>
       </div>
 
-      {organisations.length === 0 ? (
+      {!all ? (
+        error ? (
+          <LoadError error={error} onRetry={() => void refetch()} loading={isFetching} />
+        ) : (
+          <div className="grid place-items-center py-16">
+            <Spinner />
+          </div>
+        )
+      ) : all.length === 0 ? (
+        <EmptyState
+          icon={Building2}
+          title={t('platform.list.emptyTitle')}
+          description={t('platform.list.emptyDescription')}
+        />
+      ) : organisations.length === 0 ? (
         <EmptyState
           icon={SearchX}
           title={t('platform.list.noResultTitle')}
@@ -138,14 +156,19 @@ export function OrganisationsPage() {
                   </span>
                   <span className="col-span-2 min-w-0 text-sm lg:col-span-1">
                     <span className="block truncate">
-                      {organisation.sg.name ?? t('platform.list.sgPending')}
+                      {organisation.sg?.name ?? t('platform.list.sgPending')}
                     </span>
                     <span className="block truncate text-xs text-muted">
-                      {organisation.sg.email}
+                      {organisation.sg?.email}
                     </span>
                   </span>
                   <span className="text-sm text-muted">
-                    {t('platform.list.members', { count: organisation.members })}
+                    {t(
+                      organisation.members === 1
+                        ? 'platform.list.oneMember'
+                        : 'platform.list.members',
+                      { count: organisation.members },
+                    )}
                   </span>
                   <span className="hidden text-sm text-muted lg:block">
                     {formatDate(organisation.createdAt)}

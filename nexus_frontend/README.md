@@ -63,7 +63,7 @@ Les composants et hooks importent depuis `@/shared/api` : `import { apiClient, A
 - Le compte connecté vient de `GET /api/auth/me`. `useCurrentUser()` et `useCurrentOrganisation()` le donnent dans les espaces connectés ; `useSession()` ailleurs (`null` si personne n'est connecté).
 - `app/layouts/RequireSession.tsx` protège `/app` et `/admin` : sans session, retour à la connexion, puis à la page demandée. Une réponse 401 ramène aussi à la connexion.
 - Formulaires : React Hook Form + Zod ; `applyApiError()` (`shared/lib/formErrors.ts`) place les erreurs 422 sous les champs, les autres en tête du formulaire.
-- L'authentification, le profil et l'en-tête utilisent l'API. Les autres écrans affichent encore les données de `shared/demo`, remplacées lot par lot (`nexus_backend/docs/plan-taches.md`).
+- L'authentification, le profil, l'en-tête et l'espace Super Admin utilisent l'API. Les autres écrans affichent encore les données de `shared/demo`, remplacées lot par lot (`nexus_backend/docs/plan-taches.md`).
 
 ## Environnement
 

@@ -26,7 +26,17 @@ class ApiException(Exception):
 
 def field_error(field: str, message: str) -> ApiException:
     """Erreur métier rattachée à un champ : même format qu'une 422 de validation."""
-    return ApiException(422, [{"loc": ["body", field], "msg": message, "type": "business_rule"}])
+    return field_errors({field: message})
+
+
+def field_errors(messages: dict[str, str]) -> ApiException:
+    return ApiException(
+        422,
+        [
+            {"loc": ["body", field], "msg": message, "type": "business_rule"}
+            for field, message in messages.items()
+        ],
+    )
 
 
 def error_body(detail: Any, code: str | None = None) -> dict[str, Any]:

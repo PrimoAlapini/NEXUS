@@ -1,0 +1,32 @@
+import type { AccountStatus } from '@/shared/domain';
+
+/**
+ * Statut vu par le Super Admin :
+ * - pending  : créée, le SG n'a pas encore activé son compte ;
+ * - active   : le SG a activé son compte ;
+ * - disabled : plus personne ne peut s'y connecter.
+ */
+export type PlatformOrganisationStatus = 'active' | 'pending' | 'disabled';
+
+export const PLATFORM_STATUSES: PlatformOrganisationStatus[] = ['active', 'pending', 'disabled'];
+
+/** Une organisation, telle que renvoyée par `/api/admin/organisations`. Dates ISO. */
+export interface PlatformOrganisation {
+  id: number;
+  name: string;
+  code: string;
+  status: PlatformOrganisationStatus;
+  onboardingCompleted: boolean;
+  sg: {
+    /** Connu seulement après l'activation. */
+    name: string | null;
+    email: string;
+    status: AccountStatus;
+    invitedAt: string | null;
+    invitationExpiresAt: string | null;
+  } | null;
+  /** Comptes actifs. */
+  members: number;
+  signedDocuments: number;
+  createdAt: string;
+}
