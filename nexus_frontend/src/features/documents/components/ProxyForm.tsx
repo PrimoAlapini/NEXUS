@@ -1,7 +1,8 @@
 import { Download, PenLine } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { t } from '@/locales';
-import { DEMO_USERS, fullName } from '@/shared/demo';
+import { DEMO_USERS } from '@/shared/demo';
+import { fullName } from '@/shared/lib/fullName';
 import type { User } from '@/shared/domain';
 import { formatDate } from '@/shared/lib/format';
 import { Alert } from '@/shared/ui/Alert';

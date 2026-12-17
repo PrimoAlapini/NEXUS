@@ -1,46 +1,50 @@
 # NEXUS : contrat entre l'API FastAPI et le frontend
 
-Ce que le client Axios du frontend (`nexus_frontend/src/shared/api`) attend de l'API.
+Ce que l'API garantit et ce que le client Axios du frontend (`nexus_frontend/src/shared/api`) en attend.
 
-## Préfixe
+> À jour au 17 décembre 2026 : socle et **authentification (lot 1)**. Chaque lot ajoute ses routes ici.
+> Version interactive, générée depuis le code : `http://localhost:8000/api/docs` (désactivée en production).
 
-Toutes les routes sont sous `/api`. En local, Vite redirige `/api` vers `http://localhost:8000`.
+## 1. Règles communes
 
-## Session
+- Toutes les routes sont sous `/api`. En local, Vite redirige `/api` vers `http://localhost:8000`.
+- JSON en **camelCase** dans les deux sens (`firstName`, `currentPassword`).
+- Un **204** n'a pas de corps.
 
-- Après connexion, l'API pose un cookie de session **HttpOnly**, `Secure` en production, `SameSite=Lax`.
+### Session
+
+- Après connexion ou activation, l'API pose le cookie `nexus_session` : **HttpOnly**, `SameSite=Lax`, `Secure` en production.
+- Durée : 7 jours (`SESSION_DAYS`), prolongée à l'usage.
 - Le frontend envoie les cookies à chaque requête (`withCredentials`).
-- Session absente ou expirée → **401**. Le frontend appelle alors son handler de déconnexion.
+- Session absente, expirée, ou compte désactivé entre-temps → **401** `unauthenticated`. Le frontend revient à la connexion.
 
-## CSRF (« double cookie »)
+### CSRF (« double cookie »)
 
 | Élément | Valeur |
 | --- | --- |
 | Route qui pose le jeton | `GET /api/auth/csrf` → **204**, pose le cookie `nexus_csrf` |
 | Cookie | `nexus_csrf`, **lisible par JavaScript** (pas HttpOnly), `SameSite=Lax`, `Path=/` |
 | En-tête renvoyé par le frontend | `X-CSRF-Token: <valeur du cookie>` |
-| Méthodes contrôlées | `POST`, `PUT`, `PATCH`, `DELETE` |
-| Jeton absent ou différent du cookie | **403** `{ "detail": "...", "code": "csrf_invalid" }` |
+| Méthodes contrôlées | `POST`, `PUT`, `PATCH`, `DELETE`, y compris la connexion |
+| Jeton absent ou différent du cookie | **403** `csrf_invalid` |
 
-Sur ce 403 précis, le frontend redemande `GET /api/auth/csrf` puis rejoue la requête une seule fois.
+Le jeton est lié à la session : il change à la connexion, et les routes protégées refusent celui d'une autre session. Sur un 403 `csrf_invalid`, le frontend redemande `GET /api/auth/csrf` puis rejoue la requête une seule fois.
 
-## Erreurs
+### Erreurs
 
-Erreur métier (`HTTPException`) :
-
-```json
-{ "detail": "Ce compte est désactivé.", "code": "account_disabled" }
-```
-
-`code` est facultatif. Il permet au frontend de choisir un message sans dépendre du texte.
-
-Erreur de validation (**422**, format natif FastAPI, inchangé) :
+Erreur métier. `code` est facultatif ; il permet de réagir sans dépendre du texte :
 
 ```json
-{ "detail": [{ "loc": ["body", "email"], "msg": "Field required", "type": "missing" }] }
+{ "detail": "Ce compte est désactivé. Contactez le Secrétaire Général de votre organisation.", "code": "account_disabled" }
 ```
 
-Le frontend en tire `fieldErrors = { "email": ["Field required"] }` : le premier élément de `loc` (`body`, `query`, `path`…) est retiré, et le reste est joint par des points. Les messages s'affichent tels quels sous les champs : il faudra les traduire en français côté API.
+Erreur sur un champ (**422**), qu'elle vienne du format ou d'une règle métier :
+
+```json
+{ "detail": [{ "loc": ["body", "email"], "msg": "Ce champ est obligatoire.", "type": "missing" }] }
+```
+
+Le frontend en tire `fieldErrors = { "email": ["Ce champ est obligatoire."] }` : le premier élément de `loc` est retiré, le reste est joint par des points. Les messages sont en français et s'affichent tels quels sous les champs. La valeur saisie n'est jamais renvoyée.
 
 | Code HTTP | `ApiError.kind` côté frontend |
 | --- | --- |
@@ -51,8 +55,98 @@ Le frontend en tire `fieldErrors = { "email": ["Field required"] }` : le premier
 | 5xx | `server` |
 | pas de réponse | `network` |
 
-## Reste à faire côté API
+| `code` | HTTP | Sens |
+| --- | --- | --- |
+| `unauthenticated` | 401 | Pas de session valable |
+| `invalid_credentials` | 401 | E-mail ou mot de passe incorrect (même réponse si le compte n'existe pas) |
+| `account_disabled` | 403 | Compte désactivé (dit seulement si le mot de passe est bon) |
+| `organisation_disabled` | 403 | Organisation désactivée |
+| `forbidden` | 403 | Rôle insuffisant |
+| `csrf_invalid` | 403 | Jeton CSRF absent ou périmé |
+| `link_expired` | 410 | Lien inconnu, expiré, remplacé ou déjà utilisé |
+| `too_many_attempts` | 429 | Limite atteinte ; en-tête `Retry-After` en secondes |
 
-- la route `GET /api/auth/csrf` et le contrôle CSRF (middleware) ;
-- une exception métier qui produit `{ detail, code }` ;
-- la traduction en français des messages de validation Pydantic.
+## 2. Routes
+
+### État
+
+| Route | Réponse |
+| --- | --- |
+| `GET /health` | `{ status, app, environment, database }` |
+
+### Authentification
+
+« Session » : la route exige d'être connecté.
+
+| Route | Session | Corps envoyé | Succès | Erreurs propres à la route |
+| --- | --- | --- | --- | --- |
+| `GET /auth/csrf` | non | | 204 + cookie | |
+| `POST /auth/login` | non | `{ email, password }` | 200 `Account` + cookies | 401 `invalid_credentials`, 403 `account_disabled`, 403 `organisation_disabled`, 429 |
+| `POST /auth/logout` | non | | 204, cookies effacés (même si la session avait expiré) | |
+| `GET /auth/me` | oui | | 200 `Account` | |
+| `POST /auth/invitation` | non | `{ token }` | 200 `{ email, organisation }` (`organisation` peut être `null`) | 410 |
+| `POST /auth/activation` | non | `{ token, firstName, lastName, password }` | 200 `Account` + cookies | 410, 422 |
+| `POST /auth/password/forgot` | non | `{ email }` | 204, que le compte existe ou non | 429 |
+| `POST /auth/password/check` | non | `{ token }` | 204 si le lien est valable | 410 |
+| `POST /auth/password/reset` | non | `{ token, password }` | 204, toutes les sessions du compte sont fermées | 410, 422 |
+| `PUT /auth/password` | oui | `{ currentPassword, newPassword }` | 204, les **autres** sessions sont fermées | 422 sur le champ concerné, 429 |
+
+`Account` (type `User` du frontend, `src/shared/domain/models.ts`) :
+
+```json
+{
+  "id": 3,
+  "firstName": "Yanis",
+  "lastName": "Martin",
+  "email": "yanis@jci-cotonou-etoile.test",
+  "status": "active",
+  "roles": ["member", "unit_head"],
+  "organisation": {
+    "id": 1,
+    "name": "JCI Cotonou Etoile",
+    "code": "JCICE",
+    "status": "active",
+    "onboardingCompleted": true
+  },
+  "mandate": { "id": 1, "name": "2026" },
+  "commissions": [{ "id": 4, "name": "Relations Extérieures" }]
+}
+```
+
+- `roles` : `super_admin`, `member`, `org_admin` (SG), `unit_head` (officier), `project_lead`. Calculés à chaque requête pour le **mandat actif**.
+- `organisation` et `mandate` valent `null` pour le Super Admin ; `mandate` vaut aussi `null` si aucun mandat n'est actif.
+
+### Règles du mot de passe
+
+De 10 à 128 caractères, avec des lettres et au moins un chiffre, sans la partie de l'e-mail située avant `@`. Elles existent des deux côtés et doivent rester identiques : `app/models/credentials.py` et `features/auth/schemas.ts`.
+
+### Liens envoyés par e-mail
+
+| Lien | Page du frontend | Durée |
+| --- | --- | --- |
+| Activation | `/activation?jeton=…` | 7 jours, une seule utilisation |
+| Réinitialisation | `/reinitialisation?jeton=…` | 60 minutes, une seule utilisation |
+
+Un nouveau lien annule le précédent du même type. Le jeton est envoyé à l'API dans le corps, jamais dans l'URL, pour ne pas apparaître dans ses journaux.
+
+### Limites
+
+| Action | Limite |
+| --- | --- |
+| Mot de passe faux, même adresse IP et même e-mail | 5 par 15 minutes (connexion et changement depuis le profil confondus) |
+| Connexions ratées, même adresse IP | 30 par 15 minutes |
+| Réinitialisation, même adresse IP et même e-mail | 3 e-mails par heure ; au-delà, 204 sans envoi |
+| Réinitialisation, même adresse IP | 20 demandes par heure |
+
+## 3. Protéger une nouvelle route
+
+```python
+from app.core.auth import CurrentAccount, DbSession, require_roles
+
+Secretariat = Annotated[CurrentAccount, Depends(require_roles(Role.ORG_ADMIN))]
+
+@router.get("/members")
+def members(current: Secretariat, db: DbSession): ...
+```
+
+Toute lecture ou écriture de données d'une organisation est filtrée par `current.organisation_id`, jamais par un identifiant reçu du navigateur.

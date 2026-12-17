@@ -1,7 +1,7 @@
 import { Mail } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { t } from '@/locales';
-import { fullName } from '@/shared/demo';
+import { fullName } from '@/shared/lib/fullName';
 import { isOrgAdmin } from '@/shared/domain';
 import { Button } from '@/shared/ui/Button';
 import { Checkbox } from '@/shared/ui/Checkbox';

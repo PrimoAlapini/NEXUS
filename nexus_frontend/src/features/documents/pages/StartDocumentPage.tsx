@@ -2,7 +2,7 @@ import { ArrowLeft, FileQuestion, Lock } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
 import { t } from '@/locales';
 import { ROUTES } from '@/shared/config/routes';
-import { DEMO_ORGANISATION, useDemoProfile } from '@/shared/demo';
+import { useCurrentOrganisation, useCurrentUser } from '@/shared/session';
 import {
   canCreateDocument,
   DOCUMENT_TYPE_CODES,
@@ -24,9 +24,9 @@ function parseType(value: string | undefined): DocumentType | undefined {
 
 /** Démarrer un document d'un type donné (maquettes 07 à 10). */
 export function StartDocumentPage() {
-  const { user } = useDemoProfile();
+  const user = useCurrentUser();
   const type = parseType(useParams().type);
-  const organisationName = (user.organisation ?? DEMO_ORGANISATION).name;
+  const organisationName = useCurrentOrganisation().name;
 
   const backLink = (
     <Link to={ROUTES.newDocument} className={buttonClasses({ variant: 'secondary', size: 'sm' })}>

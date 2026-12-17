@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { t } from '@/locales';
 import { ROUTES } from '@/shared/config/routes';
-import { useDemoProfile } from '@/shared/demo';
+import { useCurrentUser } from '@/shared/session';
 import { isOrgAdmin } from '@/shared/domain';
 import { EmptyState } from '@/shared/ui/EmptyState';
 import { buttonClasses } from '@/shared/ui/styles';
@@ -13,7 +13,7 @@ import { buttonClasses } from '@/shared/ui/styles';
  * Phase actuelle : contrôle d'affichage. Le vrai contrôle se fera côté serveur.
  */
 export function SecretariatOnly({ children }: { children: ReactNode }) {
-  const { user } = useDemoProfile();
+  const user = useCurrentUser();
 
   if (isOrgAdmin(user.roles)) return children;
 

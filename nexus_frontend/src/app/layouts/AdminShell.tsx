@@ -2,14 +2,14 @@ import { Plus, ShieldCheck } from 'lucide-react';
 import { Navigate } from 'react-router-dom';
 import { t } from '@/locales';
 import { isSuperAdmin } from '@/shared/domain';
-import { useDemoProfile } from '@/shared/demo';
+import { useCurrentUser } from '@/shared/session';
 import { ROUTES } from '@/shared/config/routes';
 import { ADMIN_NAVIGATION, visibleSections } from './navigation';
 import { Shell } from './shell/Shell';
 
 /** Espace du Super Admin NEXUS : gestion des organisations, hors de toute organisation. */
 export function AdminShell() {
-  const { user } = useDemoProfile();
+  const user = useCurrentUser();
 
   // Un profil d'organisation n'a rien à faire ici : retour à son espace.
   if (!isSuperAdmin(user.roles)) return <Navigate to={ROUTES.app} replace />;

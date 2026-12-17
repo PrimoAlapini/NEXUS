@@ -7,6 +7,14 @@ export interface Organisation {
   /** Code court affiché dans l'interface, ex. « SILLAGE ». */
   code: string;
   status: 'active' | 'disabled';
+  /** Le SG a terminé la configuration de départ (onboarding). */
+  onboardingCompleted: boolean;
+}
+
+/** Un mandat d'une organisation, ex. « 2026 » ou « 2025-2026 ». */
+export interface Mandate {
+  id: number;
+  name: string;
 }
 
 /**
@@ -31,6 +39,8 @@ export interface User {
   status: AccountStatus;
   /** null pour le Super Admin (hors organisation). */
   organisation: Organisation | null;
+  /** Mandat actif, choisi par le SG. null : aucun, ou Super Admin. */
+  mandate: Mandate | null;
   /** Commissions attribuées à l'officier pour le mandat courant (une ou plusieurs). Vide sinon. */
   commissions: Commission[];
 }

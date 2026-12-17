@@ -1,6 +1,6 @@
 import { FileBox } from 'lucide-react';
 import { t } from '@/locales';
-import { DEMO_ORGANISATION, useDemoProfile } from '@/shared/demo';
+import { useCurrentOrganisation, useCurrentUser } from '@/shared/session';
 import { Badge } from '@/shared/ui/Badge';
 import { Eyebrow } from '@/shared/ui/Eyebrow';
 import { PageHeader } from '@/shared/ui/PageHeader';
@@ -8,8 +8,8 @@ import { DocumentTypeGrid } from '../components/DocumentTypeGrid';
 
 /** Choix du type de document (maquette 06). */
 export function NewDocumentPage() {
-  const { user } = useDemoProfile();
-  const organisation = user.organisation ?? DEMO_ORGANISATION;
+  const user = useCurrentUser();
+  const organisation = useCurrentOrganisation();
 
   return (
     <div className="space-y-6">

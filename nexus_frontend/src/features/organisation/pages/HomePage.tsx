@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { DEMO_DOCUMENTS } from '@/features/documents';
 import { t } from '@/locales';
 import { ROUTES } from '@/shared/config/routes';
-import { DEMO_MANDATE_YEAR, DEMO_ORGANISATION, useDemoProfile } from '@/shared/demo';
+import { useCurrentOrganisation, useCurrentUser } from '@/shared/session';
 import { canCreateDocument, isOrgAdmin } from '@/shared/domain';
 import { useDemoState } from '@/shared/hooks/useDemoState';
 import { Alert } from '@/shared/ui/Alert';
@@ -19,9 +19,13 @@ const STATES = ['withData', 'empty', 'setup'] as const;
 
 /** Accueil de l'organisation (maquettes 03 et 04), adapté aux rôles du profil. */
 export function HomePage() {
-  const { user } = useDemoProfile();
-  const [state, setState] = useDemoState(STATES, 'withData');
-  const organisation = user.organisation ?? DEMO_ORGANISATION;
+  const user = useCurrentUser();
+  const organisation = useCurrentOrganisation();
+  // Les documents sont encore de la démo ; l'état de la configuration, lui, est réel.
+  const [state, setState] = useDemoState(
+    STATES,
+    organisation.onboardingCompleted ? 'withData' : 'setup',
+  );
 
   // Démo : on ne montre que les documents des types que le profil peut créer.
   const documents =
@@ -49,7 +53,7 @@ export function HomePage() {
         <HomeHero
           firstName={user.firstName}
           organisationName={organisation.name}
-          mandateYear={DEMO_MANDATE_YEAR}
+          mandateName={user.mandate?.name}
         />
         <ul className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted">
           <li className="flex items-center gap-2">

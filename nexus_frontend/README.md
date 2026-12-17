@@ -15,9 +15,9 @@ Ajoutés au fil des fonctionnalités : React Hook Form, TipTap, signature_pad, e
 ```
 src/
 ├─ app/            démarrage : providers, routeur, layouts (AppShell, PublicLayout)
-├─ features/       une fonctionnalité = un dossier (vides pour l'instant)
+├─ features/       une fonctionnalité = un dossier
 │  └─ auth, organisation, members, roles, documents, editor, signature, submissions, verification
-├─ shared/         ce qui sert partout : api (Axios), ui (composants), theme (sombre/clair),
+├─ shared/         ce qui sert partout : api (Axios), session, ui (composants), theme (sombre/clair),
 │                  domain (rôles, types), hooks, utilitaires, env
 ├─ locales/        fr.json + fonction t()
 └─ styles/         Tailwind et variables de thème (modes sombre et clair)
@@ -57,6 +57,13 @@ features/<nom>/
 Contrat d'erreur de l'API (détail dans `nexus_backend/docs/contrat-api.md`) : `{ "detail": "message", "code": "..." }`, ou pour une 422 `{ "detail": [{ "loc": ["body", "email"], "msg": "..." }] }`, transformé en `fieldErrors = { email: ["..."] }`.
 
 Les composants et hooks importent depuis `@/shared/api` : `import { apiClient, ApiError } from '@/shared/api'`.
+
+## Session (`src/shared/session`)
+
+- Le compte connecté vient de `GET /api/auth/me`. `useCurrentUser()` et `useCurrentOrganisation()` le donnent dans les espaces connectés ; `useSession()` ailleurs (`null` si personne n'est connecté).
+- `app/layouts/RequireSession.tsx` protège `/app` et `/admin` : sans session, retour à la connexion, puis à la page demandée. Une réponse 401 ramène aussi à la connexion.
+- Formulaires : React Hook Form + Zod ; `applyApiError()` (`shared/lib/formErrors.ts`) place les erreurs 422 sous les champs, les autres en tête du formulaire.
+- L'authentification, le profil et l'en-tête utilisent l'API. Les autres écrans affichent encore les données de `shared/demo`, remplacées lot par lot (`nexus_backend/docs/plan-taches.md`).
 
 ## Environnement
 

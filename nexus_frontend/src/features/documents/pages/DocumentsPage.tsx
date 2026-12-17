@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { t } from '@/locales';
 import { ROUTES } from '@/shared/config/routes';
-import { useDemoProfile } from '@/shared/demo';
+import { useCurrentUser } from '@/shared/session';
 import { canCreateDocument, DOCUMENT_TYPE_CODES, type DocumentType } from '@/shared/domain';
 import { useDemoState } from '@/shared/hooks/useDemoState';
 import { DemoStateBar } from '@/shared/ui/DemoStateBar';
@@ -20,7 +20,7 @@ const STATES = ['withData', 'empty'] as const;
 
 /** Mes documents (maquette 17) : recherche, filtre par type, liste. */
 export function DocumentsPage() {
-  const { user } = useDemoProfile();
+  const user = useCurrentUser();
   const [state, setState] = useDemoState(STATES, 'withData');
   const [search, setSearch] = useState('');
   const [type, setType] = useState<DocumentType | ''>('');

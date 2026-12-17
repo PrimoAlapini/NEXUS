@@ -9,7 +9,7 @@ import {
 } from '@/features/documents';
 import { t } from '@/locales';
 import { ROUTES } from '@/shared/config/routes';
-import { DEMO_ORGANISATION, useDemoProfile } from '@/shared/demo';
+import { useCurrentOrganisation } from '@/shared/session';
 import { formatDate } from '@/shared/lib/format';
 import { Button } from '@/shared/ui/Button';
 import { EmptyState } from '@/shared/ui/EmptyState';
@@ -22,8 +22,7 @@ const PREVIOUS_CODES = ['23LC-TE2T', '7KQP-M4XA', 'B9ZD-31RW'];
 /** Version archivée, en lecture seule (maquette 24). */
 export function ArchivedDocumentPage() {
   const document = findDemoArchive(useParams().id);
-  const { user } = useDemoProfile();
-  const organisationName = (user.organisation ?? DEMO_ORGANISATION).name;
+  const organisationName = useCurrentOrganisation().name;
 
   if (!document) {
     return (

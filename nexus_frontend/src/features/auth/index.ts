@@ -1,5 +1,5 @@
 // Fonctionnalité « auth » : connexion, activation, mot de passe oublié et profil du compte.
-// Phase actuelle : pages seulement (pas encore de session ni d'appel API).
+// La session elle-même (compte connecté) est dans `@/shared/session`.
 export { ActivationPage } from './pages/ActivationPage';
 export { ForgotPasswordPage } from './pages/ForgotPasswordPage';
 export { LoginPage } from './pages/LoginPage';

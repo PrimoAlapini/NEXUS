@@ -1,7 +1,8 @@
 import { Plus, Search, SearchX } from 'lucide-react';
 import { useState } from 'react';
 import { t } from '@/locales';
-import { DEMO_ORGANISATION, fullName, useDemoProfile } from '@/shared/demo';
+import { fullName } from '@/shared/lib/fullName';
+import { useCurrentOrganisation, useCurrentUser } from '@/shared/session';
 import { isOrgAdmin, type AccountStatus } from '@/shared/domain';
 import { Alert } from '@/shared/ui/Alert';
 import { Avatar } from '@/shared/ui/Avatar';
@@ -22,9 +23,9 @@ const STATUS_TONES: Record<AccountStatus, BadgeTone> = {
 
 /** Annuaire des membres (maquette 29). Le SG invite (31), modifie les rôles (30), désactive. */
 export function MembersPage() {
-  const { user } = useDemoProfile();
+  const user = useCurrentUser();
   const canManage = isOrgAdmin(user.roles);
-  const organisationName = (user.organisation ?? DEMO_ORGANISATION).name;
+  const organisationName = useCurrentOrganisation().name;
 
   // Démo : les changements de statut et l'invitation restent dans la page.
   const [statuses, setStatuses] = useState<Record<number, AccountStatus>>({});

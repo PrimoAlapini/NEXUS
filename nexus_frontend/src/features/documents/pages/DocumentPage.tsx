@@ -2,7 +2,7 @@ import { ArrowLeft, Download, FileSearch, FilePlus2, PenLine, PenSquare } from '
 import { Link, useParams } from 'react-router-dom';
 import { t } from '@/locales';
 import { ROUTES, signDocumentPath } from '@/shared/config/routes';
-import { DEMO_ORGANISATION, useDemoProfile } from '@/shared/demo';
+import { useCurrentOrganisation } from '@/shared/session';
 import type { DocumentStatus } from '@/shared/domain';
 import { useDemoState } from '@/shared/hooks/useDemoState';
 import { formatDate } from '@/shared/lib/format';
@@ -63,8 +63,7 @@ export function DocumentPage() {
 }
 
 function DocumentView({ document }: { document: DocumentSummary }) {
-  const { user } = useDemoProfile();
-  const organisationName = (user.organisation ?? DEMO_ORGANISATION).name;
+  const organisationName = useCurrentOrganisation().name;
   // Démo : l'étape affichée part du statut du document et se change avec l'aperçu.
   const [state, setState] = useDemoState(STATES, document.status);
   const signed = state === 'submitted' || state === 'toCorrect' || state === 'archived';

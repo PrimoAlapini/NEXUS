@@ -5,7 +5,7 @@ import { t } from '@/locales';
 import { cn } from '@/shared/lib/cn';
 import { Logo } from '@/shared/ui/Logo';
 import { buttonClasses } from '@/shared/ui/styles';
-import { ROUTES } from '@/shared/config/routes';
+import { useLogout } from '../useLogout';
 import type { ShellConfig } from './types';
 
 const linkBase =
@@ -22,7 +22,7 @@ function navLinkClasses({ isActive }: { isActive: boolean }) {
 
 interface SidebarContentProps {
   config: ShellConfig;
-  /** Contenu ajouté en bas (mobile : profil de démo et mode d'affichage). */
+  /** Contenu ajouté en bas (mobile : mode d'affichage et vérification). */
   footer?: ReactNode;
 }
 
@@ -30,6 +30,7 @@ interface SidebarContentProps {
 export function SidebarContent({ config, footer }: SidebarContentProps) {
   const { homePath, profilePath, sections, context, primaryAction } = config;
   const ActionIcon = primaryAction.icon;
+  const logout = useLogout();
 
   return (
     <div className="flex min-h-full flex-col gap-5 p-4">
@@ -77,17 +78,18 @@ export function SidebarContent({ config, footer }: SidebarContentProps) {
           <UserRound className="size-4.5 shrink-0" aria-hidden />
           {t('nav.profile')}
         </NavLink>
-        {/* Démo : retour à la page de connexion. La vraie déconnexion viendra avec l'authentification. */}
-        <Link
-          to={ROUTES.login}
+        <button
+          type="button"
+          onClick={() => logout.mutate()}
+          disabled={logout.isPending}
           className={cn(
             linkBase,
-            'border-transparent text-muted hover:bg-surface-raised hover:text-foreground',
+            'w-full border-transparent text-muted hover:bg-surface-raised hover:text-foreground',
           )}
         >
           <LogOut className="size-4.5 shrink-0" aria-hidden />
           {t('nav.logout')}
-        </Link>
+        </button>
       </div>
     </div>
   );

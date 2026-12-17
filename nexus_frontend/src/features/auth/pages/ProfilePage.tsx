@@ -1,7 +1,10 @@
+import { zodResolver } from '@hookform/resolvers/zod';
 import { Building2, PenLine } from 'lucide-react';
-import { useState, type FormEvent } from 'react';
+import { useForm, useWatch } from 'react-hook-form';
 import { t } from '@/locales';
-import { fullName, useDemoProfile } from '@/shared/demo';
+import { applyApiError } from '@/shared/lib/formErrors';
+import { fullName } from '@/shared/lib/fullName';
+import { useCurrentUser } from '@/shared/session';
 import type { Role } from '@/shared/domain';
 import { Alert } from '@/shared/ui/Alert';
 import { Avatar } from '@/shared/ui/Avatar';
@@ -11,8 +14,10 @@ import { Card } from '@/shared/ui/Card';
 import { Field } from '@/shared/ui/Field';
 import { PageHeader } from '@/shared/ui/PageHeader';
 import { ThemeSwitcher } from '@/shared/ui/ThemeSwitcher';
+import { useChangePassword } from '../api';
 import { PasswordInput } from '../components/PasswordInput';
 import { PasswordRules } from '../components/PasswordRules';
+import { changePasswordSchema, type ChangePasswordValues } from '../schemas';
 
 /** « Membre » n'est affiché que s'il est le seul rôle : les autres l'impliquent. */
 function displayedRoles(roles: readonly Role[]): Role[] {
@@ -22,13 +27,29 @@ function displayedRoles(roles: readonly Role[]): Role[] {
 
 /** Profil et apparence (maquette 05). Sert aux deux espaces : organisation et Super Admin. */
 export function ProfilePage() {
-  const { user } = useDemoProfile();
-  const [saved, setSaved] = useState(false);
+  const user = useCurrentUser();
+  const changePassword = useChangePassword();
+  const {
+    register,
+    handleSubmit,
+    setError,
+    reset,
+    control: form,
+    formState: { errors },
+  } = useForm<ChangePasswordValues>({
+    resolver: zodResolver(changePasswordSchema(user.email)),
+    defaultValues: { currentPassword: '', newPassword: '', confirmation: '' },
+  });
+  const newPassword = useWatch({ control: form, name: 'newPassword' });
 
-  function handleSubmit(event: FormEvent) {
-    event.preventDefault();
-    setSaved(true);
-  }
+  const submit = handleSubmit(async (values) => {
+    try {
+      await changePassword.mutateAsync(values);
+      reset();
+    } catch (error) {
+      applyApiError(error, setError, ['currentPassword', 'newPassword']);
+    }
+  });
 
   return (
     <div className="space-y-6">
@@ -84,21 +105,42 @@ export function ProfilePage() {
               <h2 className="text-2xl font-semibold">{t('profile.security')}</h2>
               <p className="text-sm text-muted">{t('profile.securityHint')}</p>
             </div>
-            {saved && <Alert tone="success">{t('profile.saved')}</Alert>}
-            <form onSubmit={handleSubmit} className="space-y-4" noValidate>
-              <Field label={t('profile.currentPassword')}>
-                {(control) => <PasswordInput autoComplete="current-password" {...control} />}
+            {errors.root && <Alert tone="danger">{errors.root.message}</Alert>}
+            {changePassword.isSuccess && <Alert tone="success">{t('profile.saved')}</Alert>}
+            <form onSubmit={submit} className="space-y-4" noValidate>
+              <Field label={t('profile.currentPassword')} error={errors.currentPassword?.message}>
+                {(control) => (
+                  <PasswordInput
+                    autoComplete="current-password"
+                    {...control}
+                    {...register('currentPassword')}
+                  />
+                )}
               </Field>
               <div className="grid gap-4 sm:grid-cols-2">
-                <Field label={t('profile.newPassword')}>
-                  {(control) => <PasswordInput autoComplete="new-password" {...control} />}
+                <Field label={t('profile.newPassword')} error={errors.newPassword?.message}>
+                  {(control) => (
+                    <PasswordInput
+                      autoComplete="new-password"
+                      {...control}
+                      {...register('newPassword')}
+                    />
+                  )}
                 </Field>
-                <Field label={t('auth.passwordConfirm')}>
-                  {(control) => <PasswordInput autoComplete="new-password" {...control} />}
+                <Field label={t('auth.passwordConfirm')} error={errors.confirmation?.message}>
+                  {(control) => (
+                    <PasswordInput
+                      autoComplete="new-password"
+                      {...control}
+                      {...register('confirmation')}
+                    />
+                  )}
                 </Field>
               </div>
-              <PasswordRules />
-              <Button type="submit">{t('profile.submit')}</Button>
+              <PasswordRules password={newPassword} email={user.email} />
+              <Button type="submit" loading={changePassword.isPending}>
+                {t('profile.submit')}
+              </Button>
             </form>
           </Card>
         </div>

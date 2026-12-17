@@ -1,4 +1,4 @@
-import type { Commission, Organisation, Role, User } from '@/shared/domain';
+import type { Commission, Mandate, Organisation, Role, User } from '@/shared/domain';
 
 /*
  * DONNÉES DE DÉMO (temporaires)
@@ -12,7 +12,10 @@ export const DEMO_ORGANISATION: Organisation = {
   name: 'Atelier Sillage',
   code: 'SILLAGE',
   status: 'active',
+  onboardingCompleted: true,
 };
+
+const DEMO_MANDATE: Mandate = { id: 1, name: '2026' };
 
 export const DEMO_MANDATE_YEAR = 2026;
 
@@ -52,6 +55,7 @@ export const DEMO_USERS: Record<Role, User> = {
     roles: ['super_admin'],
     status: 'active',
     organisation: null,
+    mandate: null,
     commissions: [],
   },
   org_admin: {
@@ -62,6 +66,7 @@ export const DEMO_USERS: Record<Role, User> = {
     roles: ['member', 'org_admin', 'project_lead'],
     status: 'active',
     organisation: DEMO_ORGANISATION,
+    mandate: DEMO_MANDATE,
     commissions: [],
   },
   unit_head: {
@@ -72,6 +77,7 @@ export const DEMO_USERS: Record<Role, User> = {
     roles: ['member', 'unit_head'],
     status: 'active',
     organisation: DEMO_ORGANISATION,
+    mandate: DEMO_MANDATE,
     commissions: [DEMO_COMMISSIONS[1], DEMO_COMMISSIONS[7]],
   },
   project_lead: {
@@ -82,6 +88,7 @@ export const DEMO_USERS: Record<Role, User> = {
     roles: ['member', 'project_lead'],
     status: 'active',
     organisation: DEMO_ORGANISATION,
+    mandate: DEMO_MANDATE,
     commissions: [],
   },
   member: {
@@ -92,10 +99,7 @@ export const DEMO_USERS: Record<Role, User> = {
     roles: ['member'],
     status: 'active',
     organisation: DEMO_ORGANISATION,
+    mandate: DEMO_MANDATE,
     commissions: [],
   },
 };
-
-export function fullName(user: Pick<User, 'firstName' | 'lastName'>): string {
-  return `${user.firstName} ${user.lastName}`;
-}

@@ -1,16 +1,25 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 import { Toaster } from 'sonner';
-import { shouldRetryRequest } from '@/shared/api';
+import { setUnauthorizedHandler, shouldRetryRequest } from '@/shared/api';
+import { sessionQuery } from '@/shared/session';
 
 function createQueryClient() {
-  return new QueryClient({
+  const queryClient = new QueryClient({
     defaultOptions: {
       queries: { retry: shouldRetryRequest },
       // Une modification n'est jamais rejouée automatiquement (risque de doublon).
       mutations: { retry: false },
     },
   });
+
+  // Session expirée pendant l'utilisation : RequireSession renvoie alors à la connexion.
+  setUnauthorizedHandler(() => {
+    if (queryClient.getQueryData(sessionQuery.queryKey)) {
+      queryClient.setQueryData(sessionQuery.queryKey, null);
+    }
+  });
+  return queryClient;
 }
 
 export function AppProviders({ children }: { children: ReactNode }) {

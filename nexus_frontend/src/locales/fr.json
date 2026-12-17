@@ -19,7 +19,8 @@
     "authFooter": "Espace de travail distinct par organisation",
     "adminContext": "Administration",
     "adminContextHint": "Super Admin NEXUS",
-    "currentMandate": "Mandat {year}"
+    "currentMandate": "Mandat {year}",
+    "noMandate": "Aucun mandat actif"
   },
   "nav": {
     "sections": {
@@ -68,16 +69,9 @@
     "onboarding": "Configuration de départ"
   },
   "demo": {
-    "label": "Profil de démo",
-    "hint": "Temporaire : voir chaque profil sans connexion.",
     "states": "Aperçu",
     "state": {
       "form": "Formulaire",
-      "error": "Erreur",
-      "disabled": "Compte désactivé",
-      "expired": "Lien expiré",
-      "sent": "Lien envoyé",
-      "done": "Terminé",
       "input": "Saisie",
       "found": "Reconnu",
       "fileMatch": "Fichier conforme",
@@ -120,9 +114,7 @@
       "forgot": "Mot de passe oublié ?",
       "submit": "Se connecter",
       "noAccount": "Pas de compte ? Votre accès est créé par le Secrétaire Général de votre organisation.",
-      "verify": "Vérifier un document",
-      "errorInvalid": "Adresse e-mail ou mot de passe incorrect.",
-      "errorDisabled": "Ce compte est désactivé. Contactez le Secrétaire Général de votre organisation."
+      "verify": "Vérifier un document"
     },
     "activation": {
       "eyebrow": "Invitation",
@@ -132,7 +124,8 @@
       "lastName": "Nom",
       "submit": "Activer mon compte",
       "expiredTitle": "Lien expiré ou invalide",
-      "expiredDescription": "Ce lien d'activation n'est plus valable. Demandez une nouvelle invitation au Secrétaire Général de votre organisation."
+      "expiredDescription": "Ce lien d'activation n'est plus valable. Demandez une nouvelle invitation au Secrétaire Général de votre organisation.",
+      "platform": "l'administration de NEXUS"
     },
     "forgot": {
       "title": "Mot de passe oublié",
@@ -148,6 +141,15 @@
       "doneTitle": "Mot de passe modifié",
       "doneDescription": "Vous pouvez maintenant vous connecter avec votre nouveau mot de passe.",
       "expiredDescription": "Ce lien n'est plus valable. Refaites une demande de mot de passe oublié."
+    },
+    "validation": {
+      "required": "Ce champ est obligatoire.",
+      "email": "Adresse e-mail invalide.",
+      "mismatch": "Les deux mots de passe sont différents.",
+      "tooLong": "Ce texte est trop long.",
+      "length": "Le mot de passe doit contenir au moins 10 caractères.",
+      "letters": "Le mot de passe doit contenir des lettres et au moins un chiffre.",
+      "different": "Le mot de passe ne doit pas ressembler à votre adresse e-mail."
     }
   },
   "verification": {
@@ -204,7 +206,9 @@
     "unexpected": {
       "title": "Une erreur est survenue",
       "description": "La page n'a pas pu s'afficher. Réessayez dans un instant."
-    }
+    },
+    "network": "Connexion au serveur impossible. Vérifiez votre réseau puis réessayez.",
+    "server": "Le service est momentanément indisponible. Réessayez dans un instant."
   },
   "health": {
     "title": "État de l'application",

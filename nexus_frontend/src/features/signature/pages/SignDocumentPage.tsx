@@ -4,7 +4,8 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { DEMO_SECTIONS, DocumentPaper, findDemoDocument } from '@/features/documents';
 import { t } from '@/locales';
 import { documentPath, ROUTES } from '@/shared/config/routes';
-import { DEMO_ORGANISATION, fullName, useDemoProfile } from '@/shared/demo';
+import { fullName } from '@/shared/lib/fullName';
+import { useCurrentOrganisation, useCurrentUser } from '@/shared/session';
 import { Avatar } from '@/shared/ui/Avatar';
 import { Button } from '@/shared/ui/Button';
 import { Card } from '@/shared/ui/Card';
@@ -20,11 +21,11 @@ import { SignaturePad } from '../components/SignaturePad';
 export function SignDocumentPage() {
   const { id } = useParams();
   const document = findDemoDocument(id);
-  const { user } = useDemoProfile();
+  const user = useCurrentUser();
   const navigate = useNavigate();
   // L'auteur coche lui-même : rien n'est pré-coché.
   const [consent, setConsent] = useState(false);
-  const organisationName = (user.organisation ?? DEMO_ORGANISATION).name;
+  const organisationName = useCurrentOrganisation().name;
 
   if (!document) {
     return (

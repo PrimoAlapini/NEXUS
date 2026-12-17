@@ -1,7 +1,7 @@
 import { Building2, CalendarDays, FileText, UsersRound, type LucideIcon } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import { t } from '@/locales';
-import { DEMO_ORGANISATION, useDemoProfile } from '@/shared/demo';
+import { useCurrentOrganisation } from '@/shared/session';
 import { cn } from '@/shared/lib/cn';
 import { Badge } from '@/shared/ui/Badge';
 import { Eyebrow } from '@/shared/ui/Eyebrow';
@@ -32,8 +32,7 @@ export function ConfigurationPage() {
 }
 
 function Configuration() {
-  const { user } = useDemoProfile();
-  const organisation = user.organisation ?? DEMO_ORGANISATION;
+  const organisation = useCurrentOrganisation();
   // L'onglet est dans l'adresse (?onglet=…) pour pouvoir partager un lien direct.
   const [params, setParams] = useSearchParams();
   const raw = params.get('onglet');

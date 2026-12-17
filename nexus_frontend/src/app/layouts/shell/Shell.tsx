@@ -5,7 +5,6 @@ import { t } from '@/locales';
 import { NavigationProgress } from '@/shared/ui/NavigationProgress';
 import { buttonClasses } from '@/shared/ui/styles';
 import { ThemeSwitcher } from '@/shared/ui/ThemeSwitcher';
-import { DemoProfileSwitcher } from '../../demo/DemoProfileSwitcher';
 import { ROUTES } from '@/shared/config/routes';
 import { MobileDrawer } from './MobileDrawer';
 import { SidebarContent } from './SidebarContent';
@@ -39,7 +38,6 @@ export function Shell({ config }: { config: ShellConfig }) {
           footer={
             // Sur téléphone, ces réglages de la barre du haut passent dans le menu.
             <div className="space-y-3 pb-3">
-              <DemoProfileSwitcher />
               <ThemeSwitcher compact className="flex-nowrap" />
               <Link
                 to={ROUTES.verification}

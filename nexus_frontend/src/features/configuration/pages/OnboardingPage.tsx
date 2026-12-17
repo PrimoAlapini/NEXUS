@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { t } from '@/locales';
 import { ROUTES } from '@/shared/config/routes';
-import { DEMO_ORGANISATION, useDemoProfile } from '@/shared/demo';
+import { useCurrentOrganisation } from '@/shared/session';
 import type { DocumentType } from '@/shared/domain';
 import { Button } from '@/shared/ui/Button';
 import { Card } from '@/shared/ui/Card';
@@ -45,8 +45,7 @@ export function OnboardingPage() {
 }
 
 function Onboarding() {
-  const { user } = useDemoProfile();
-  const organisation = user.organisation ?? DEMO_ORGANISATION;
+  const organisation = useCurrentOrganisation();
   const [params, setParams] = useSearchParams();
   const raw = params.get('etape');
   const index = Math.max(0, STEPS.indexOf(raw as Step));

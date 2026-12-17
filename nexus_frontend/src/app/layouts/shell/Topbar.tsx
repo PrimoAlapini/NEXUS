@@ -4,8 +4,7 @@ import { t } from '@/locales';
 import { Avatar } from '@/shared/ui/Avatar';
 import { buttonClasses } from '@/shared/ui/styles';
 import { ThemeSwitcher } from '@/shared/ui/ThemeSwitcher';
-import { fullName } from '@/shared/demo';
-import { DemoProfileSwitcher } from '../../demo/DemoProfileSwitcher';
+import { fullName } from '@/shared/lib/fullName';
 import { currentTitleKey } from '../../router/handle';
 import { ROUTES } from '@/shared/config/routes';
 import type { ShellConfig } from './types';
@@ -18,7 +17,7 @@ interface TopbarProps {
 /**
  * Barre du haut (maquette 03) :
  * - téléphone : ☰, nom de l'espace, avatar ;
- * - ordinateur : fil d'Ariane, profil de démo, « Vérifier un document », mode, avatar.
+ * - ordinateur : fil d'Ariane, « Vérifier un document », mode, avatar.
  */
 export function Topbar({ config, onOpenMenu }: TopbarProps) {
   const titleKey = currentTitleKey(useMatches());
@@ -53,7 +52,6 @@ export function Topbar({ config, onOpenMenu }: TopbarProps) {
         </nav>
 
         <div className="ml-auto flex items-center gap-2">
-          <DemoProfileSwitcher className="hidden w-64 xl:block" />
           <Link
             to={ROUTES.verification}
             className={buttonClasses({ variant: 'secondary', size: 'sm' }, 'hidden md:inline-flex')}

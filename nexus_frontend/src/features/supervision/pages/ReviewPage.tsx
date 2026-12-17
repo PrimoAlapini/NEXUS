@@ -4,7 +4,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { DEMO_RECEIPT, DocumentPaper } from '@/features/documents';
 import { t } from '@/locales';
 import { archivePath, ROUTES } from '@/shared/config/routes';
-import { DEMO_ORGANISATION, useDemoProfile } from '@/shared/demo';
+import { useCurrentOrganisation } from '@/shared/session';
 import { Alert } from '@/shared/ui/Alert';
 import { Button } from '@/shared/ui/Button';
 import { Dialog } from '@/shared/ui/Dialog';
@@ -45,9 +45,8 @@ export function ReviewPage() {
 type OpenDialog = 'correction' | 'archive' | null;
 
 function Review({ submission }: { submission: Submission }) {
-  const { user } = useDemoProfile();
   const navigate = useNavigate();
-  const organisationName = (user.organisation ?? DEMO_ORGANISATION).name;
+  const organisationName = useCurrentOrganisation().name;
   const [dialog, setDialog] = useState<OpenDialog>(null);
   const [reason, setReason] = useState('');
   const closeDialog = () => setDialog(null);

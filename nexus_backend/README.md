@@ -5,13 +5,15 @@ API FastAPI, en structure MVC, avec une base PostgreSQL.
 ```
 app/
 ├─ main.py         point d'entrée (create_app)
-├─ core/           configuration (.env) et connexion à la base
-├─ models/         M : modèles SQLAlchemy (une table = une classe)
+├─ core/           configuration (.env), base, session et droits, CSRF, erreurs, e-mails
+├─ models/         M : modèles SQLAlchemy et règles métier (access, credentials, journal)
 ├─ views/          V : schémas Pydantic (JSON reçu et renvoyé)
 ├─ controllers/    C : routes FastAPI
+├─ commands/       commandes d'administration (python -m app.commands.<nom>)
 └─ seeders/        données de départ (python -m app.seeders)
 migrations/        migrations Alembic
-docs/              architecture-bdd.md (schéma), contrat-api.md (contrat avec le frontend)
+tests/             tests pytest, sur la base nexus_test
+docs/              architecture-bdd.md (schéma), contrat-api.md (routes), plan-taches.md (lots)
 ```
 
 ## Installation
@@ -85,3 +87,24 @@ uvicorn app.main:app --reload --port 8000
 ```
 
 `GET /api/health` indique l'état de l'API et de la connexion à la base. Le frontend (`npm run dev`) redirige `/api` vers ce port.
+
+Documentation interactive des routes : `http://localhost:8000/api/docs` (désactivée en production). Contrat détaillé : [docs/contrat-api.md](./docs/contrat-api.md).
+
+## E-mails
+
+Sans `SMTP_HOST` dans `.env`, les e-mails (activation, mot de passe oublié) s'affichent **dans la console de l'API**, avec leur lien. Pour un envoi réel, remplir les variables `SMTP_*` et `MAIL_FROM` ; `FRONTEND_URL` sert à construire les liens.
+
+Envoyer ou renvoyer le lien d'activation d'un compte invité :
+
+```bash
+python -m app.commands.invite louise@jci-cotonou-etoile.test
+```
+
+## Tests
+
+```bash
+pip install -r requirements-dev.txt
+pytest
+```
+
+Ils utilisent la base `nexus_test` du même serveur que `DATABASE_URL`, à créer une fois (`CREATE DATABASE nexus_test;`). **Son contenu est effacé à chaque lancement** ; la base `nexus` n'est jamais touchée.

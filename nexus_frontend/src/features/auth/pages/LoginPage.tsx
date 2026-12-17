@@ -1,94 +1,114 @@
+import { zodResolver } from '@hookform/resolvers/zod';
 import { ArrowRight, LogIn, ScanLine } from 'lucide-react';
-import type { FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useForm } from 'react-hook-form';
+import { Link, Navigate, useLocation } from 'react-router-dom';
 import { t } from '@/locales';
 import { ROUTES } from '@/shared/config/routes';
-import { useDemoState } from '@/shared/hooks/useDemoState';
+import { isSuperAdmin } from '@/shared/domain';
+import { applyApiError } from '@/shared/lib/formErrors';
+import { useSession } from '@/shared/session';
 import { Alert } from '@/shared/ui/Alert';
 import { Button } from '@/shared/ui/Button';
-import { DemoStateBar } from '@/shared/ui/DemoStateBar';
 import { Field } from '@/shared/ui/Field';
 import { Input } from '@/shared/ui/Input';
+import { Spinner } from '@/shared/ui/Spinner';
+import { useLogin } from '../api';
 import { AuthCard } from '../components/AuthCard';
 import { PasswordInput } from '../components/PasswordInput';
-
-const STATES = ['form', 'error', 'disabled'] as const;
+import { loginSchema, type LoginValues } from '../schemas';
 
 /** Connexion par e-mail et mot de passe (remplace l'écran 01 de la maquette). */
 export function LoginPage() {
-  const [state, setState] = useDemoState(STATES, 'form');
-  const navigate = useNavigate();
+  const session = useSession();
+  const login = useLogin();
+  const { state } = useLocation() as { state: { from?: string } | null };
+  const {
+    register,
+    handleSubmit,
+    setError,
+    formState: { errors },
+  } = useForm<LoginValues>({
+    resolver: zodResolver(loginSchema),
+    defaultValues: { email: '', password: '' },
+  });
 
-  function handleSubmit(event: FormEvent) {
-    event.preventDefault();
-    // Démo : pas de vérification, on entre dans l'espace (le profil de démo choisit lequel).
-    navigate(ROUTES.app);
+  // Déjà connecté, ou connexion réussie : page demandée au départ, sinon accueil de l'espace.
+  if (session.data) {
+    const home = isSuperAdmin(session.data.roles) ? ROUTES.adminOrganisations : ROUTES.app;
+    return <Navigate to={state?.from ?? home} replace />;
+  }
+  if (session.isPending) {
+    return (
+      <div className="grid place-items-center">
+        <Spinner />
+      </div>
+    );
   }
 
+  const submit = handleSubmit((values) =>
+    login
+      .mutateAsync(values)
+      .catch((error: unknown) => applyApiError(error, setError, ['email', 'password'])),
+  );
+
   return (
-    <div className="space-y-4">
-      <DemoStateBar
-        value={state}
-        onChange={setState}
-        options={[
-          { value: 'form', label: t('demo.state.form') },
-          { value: 'error', label: t('demo.state.error') },
-          { value: 'disabled', label: t('demo.state.disabled') },
-        ]}
-      />
+    <AuthCard
+      icon={LogIn}
+      eyebrow={t('auth.eyebrow')}
+      title={t('auth.login.title')}
+      description={t('auth.login.description')}
+    >
+      <form onSubmit={submit} className="space-y-5" noValidate>
+        {errors.root && <Alert tone="danger">{errors.root.message}</Alert>}
 
-      <AuthCard
-        icon={LogIn}
-        eyebrow={t('auth.eyebrow')}
-        title={t('auth.login.title')}
-        description={t('auth.login.description')}
-      >
-        <form onSubmit={handleSubmit} className="space-y-5" noValidate>
-          {state === 'error' && <Alert tone="danger">{t('auth.login.errorInvalid')}</Alert>}
-          {state === 'disabled' && <Alert tone="warning">{t('auth.login.errorDisabled')}</Alert>}
+        <Field label={t('auth.email')} error={errors.email?.message}>
+          {(control) => (
+            <Input
+              type="email"
+              autoComplete="email"
+              placeholder={t('auth.emailPlaceholder')}
+              {...control}
+              {...register('email')}
+            />
+          )}
+        </Field>
 
-          <Field label={t('auth.email')}>
+        <div className="space-y-1.5">
+          <Field label={t('auth.password')} error={errors.password?.message}>
             {(control) => (
-              <Input
-                type="email"
-                autoComplete="email"
-                placeholder={t('auth.emailPlaceholder')}
+              <PasswordInput
+                autoComplete="current-password"
                 {...control}
+                {...register('password')}
               />
             )}
           </Field>
-
-          <div className="space-y-1.5">
-            <Field label={t('auth.password')}>
-              {(control) => <PasswordInput autoComplete="current-password" {...control} />}
-            </Field>
-            <div className="text-right">
-              <Link
-                to={ROUTES.forgotPassword}
-                className="text-sm font-semibold text-primary-text hover:underline"
-              >
-                {t('auth.login.forgot')}
-              </Link>
-            </div>
+          <div className="text-right">
+            <Link
+              to={ROUTES.forgotPassword}
+              className="text-sm font-semibold text-primary-text hover:underline"
+            >
+              {t('auth.login.forgot')}
+            </Link>
           </div>
-
-          <Button type="submit" size="lg" fullWidth>
-            {t('auth.login.submit')}
-            <ArrowRight className="size-4" aria-hidden />
-          </Button>
-        </form>
-
-        <div className="space-y-3 border-t border-border pt-5 text-sm">
-          <p className="text-muted">{t('auth.login.noAccount')}</p>
-          <Link
-            to={ROUTES.verification}
-            className="inline-flex items-center gap-2 font-semibold text-primary-text hover:underline"
-          >
-            <ScanLine className="size-4" aria-hidden />
-            {t('auth.login.verify')}
-          </Link>
         </div>
-      </AuthCard>
-    </div>
+
+        <Button type="submit" size="lg" fullWidth loading={login.isPending}>
+          {t('auth.login.submit')}
+          <ArrowRight className="size-4" aria-hidden />
+        </Button>
+      </form>
+
+      <div className="space-y-3 border-t border-border pt-5 text-sm">
+        <p className="text-muted">{t('auth.login.noAccount')}</p>
+        <Link
+          to={ROUTES.verification}
+          className="inline-flex items-center gap-2 font-semibold text-primary-text hover:underline"
+        >
+          <ScanLine className="size-4" aria-hidden />
+          {t('auth.login.verify')}
+        </Link>
+      </div>
+    </AuthCard>
   );
 }

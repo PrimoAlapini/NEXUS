@@ -9,11 +9,12 @@ import { buttonClasses } from '@/shared/ui/styles';
 interface HomeHeroProps {
   firstName: string;
   organisationName: string;
-  mandateYear: number;
+  /** Nom du mandat actif, s'il y en a un. */
+  mandateName: string | undefined;
 }
 
 /** Bandeau d'accueil (maquette 03) : salutation, organisation, date, bouton principal. */
-export function HomeHero({ firstName, organisationName, mandateYear }: HomeHeroProps) {
+export function HomeHero({ firstName, organisationName, mandateName }: HomeHeroProps) {
   return (
     <section className="relative overflow-hidden rounded-2xl border border-primary/40 bg-gradient-to-br from-primary-soft via-surface to-surface p-6 md:p-8">
       <div className="pointer-events-none absolute inset-0 nx-grid [mask-image:linear-gradient(to_left,black,transparent_70%)] opacity-50" />
@@ -29,7 +30,7 @@ export function HomeHero({ firstName, organisationName, mandateYear }: HomeHeroP
 
       <span className="absolute top-5 right-5 inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface/80 px-2.5 py-1 text-xs font-semibold">
         <CalendarDays className="size-3.5" aria-hidden />
-        {t('layout.currentMandate', { year: mandateYear })}
+        {mandateName ? t('layout.currentMandate', { year: mandateName }) : t('layout.noMandate')}
       </span>
 
       <div className="relative space-y-5">
