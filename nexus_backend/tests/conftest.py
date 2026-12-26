@@ -5,6 +5,8 @@ annulée à la fin : les données des seeders sont identiques pour tous.
 """
 
 import os
+import shutil
+import tempfile
 from pathlib import Path
 
 from dotenv import dotenv_values
@@ -20,6 +22,10 @@ TEST_URL = make_url(_source).set(database="nexus_test")
 os.environ["DATABASE_URL"] = TEST_URL.render_as_string(hide_password=False)
 os.environ["APP_ENV"] = "test"
 os.environ["SMTP_HOST"] = ""
+# Fichiers dans un dossier temporaire, jamais sur Cloudinary.
+os.environ["STORAGE_DIR"] = tempfile.mkdtemp(prefix="nexus-tests-")
+for _key in ("CLOUDINARY_CLOUD_NAME", "CLOUDINARY_API_KEY", "CLOUDINARY_API_SECRET"):
+    os.environ[_key] = ""
 
 import pytest  # noqa: E402
 from alembic import command  # noqa: E402
@@ -49,6 +55,7 @@ def database():
     yield
     command.downgrade(config, "base")
     engine.dispose()
+    shutil.rmtree(os.environ["STORAGE_DIR"], ignore_errors=True)
 
 
 @pytest.fixture

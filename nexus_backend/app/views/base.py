@@ -36,3 +36,12 @@ Name = Annotated[
     StringConstraints(strip_whitespace=True, min_length=1, max_length=100),
     AfterValidator(check_printable),
 ]
+
+
+def text(max_length: int) -> type[str]:
+    """Texte d'une ligne, obligatoire : espaces retirés autour, caractères imprimables seulement."""
+    return Annotated[  # type: ignore[return-value]
+        str,
+        StringConstraints(strip_whitespace=True, min_length=1, max_length=max_length),
+        AfterValidator(check_printable),
+    ]

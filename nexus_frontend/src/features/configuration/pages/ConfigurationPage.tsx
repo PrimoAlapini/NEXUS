@@ -81,7 +81,7 @@ function Configuration() {
         {tab === 'identite' && <IdentityTab />}
         {tab === 'mandats' && <MandatesTab />}
         {tab === 'commissions' && <CommissionsTab />}
-        {tab === 'modeles' && <TemplatesTab organisationName={organisation.name} />}
+        {tab === 'modeles' && <TemplatesTab />}
       </div>
     </div>
   );

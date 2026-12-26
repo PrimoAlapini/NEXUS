@@ -10,7 +10,7 @@ import { buttonClasses } from '@/shared/ui/styles';
 
 /**
  * Affiche son contenu au seul SG ; les autres profils voient un message clair.
- * Phase actuelle : contrôle d'affichage. Le vrai contrôle se fera côté serveur.
+ * Contrôle d’affichage : l’API refuse de son côté toute action réservée au SG.
  */
 export function SecretariatOnly({ children }: { children: ReactNode }) {
   const user = useCurrentUser();

@@ -1,6 +1,6 @@
 # NEXUS : plan des tâches backend
 
-> Statut : **validé** le 17 décembre 2026. Lots 0, 1 et 2 terminés ; prochain : lot 3.
+> Statut : **validé** le 17 décembre 2026. Lots 0 à 4 terminés ; prochain : lot 5.
 > Compte rendu de chaque lot : dossier `rapports/` à la racine du projet.
 > Références : [architecture-bdd.md](./architecture-bdd.md) (schéma), [contrat-api.md](./contrat-api.md) (contrat avec le frontend).
 
@@ -24,7 +24,7 @@ Chaque lot livre des routes testées **et** les écrans correspondants branchés
 Éléments à fournir :
 
 - [x] une `DATABASE_URL` valide dans `.env` (lot 0) ;
-- [ ] les clés Cloudinary (lot 3) ;
+- [x] les clés Cloudinary (lot 3), dépôt vérifié le 26 décembre 2026 ;
 - [ ] les modèles Word de la JCI, avec la balise `{{corps}}` (lots 3 et 6), et les questions de chaque type.
 
 ---
@@ -69,25 +69,25 @@ Chaque lot livre des routes testées **et** les écrans correspondants branchés
 
 ### Lot 3 : onboarding et configuration
 
-- [ ] `GET /organisation` et `PATCH /organisation` (identité, devise, vocabulaire)
-- [ ] Envoi de fichiers vers Cloudinary, avec contrôle du type et de la taille ; logo de 512 Ko au plus
-- [ ] Mandats : lister, créer, activer ; refuser deux noms donnant le même code de référence
-- [ ] Types de réunion : lire et remplacer la liste
-- [ ] Commissions d'un mandat : lister, enregistrer (ajout, nom, ordre, suppression), recopier celles d'un autre mandat ; doublons refusés sans tenir compte des majuscules
-- [ ] Modèles Word : importer une version, vérifier `{{corps}}`, régler les questions
-- [ ] `GET /onboarding` (étape en cours) et `POST /onboarding/complete` : exige l'identité, un mandat actif et au moins une commission ; modèles et membres peuvent attendre
-- [ ] Bloquer la création de documents tant que l'onboarding n'est pas terminé
-- [ ] Frontend : `/app/demarrage` (étapes 1 à 4) et `/app/configuration`
+- [x] `GET /organisation` et `PUT /organisation` (identité, devise, vocabulaire)
+- [x] Envoi de fichiers vers Cloudinary (dossier local hors production), avec contrôle du type et de la taille ; logo de 512 Ko au plus
+- [x] Mandats : lister, créer, activer ; refuser deux noms donnant le même code de référence
+- [x] Types de réunion : lire et remplacer la liste
+- [x] Commissions d'un mandat : lister, enregistrer (ajout, nom, ordre, suppression), recopier celles d'un autre mandat ; doublons refusés sans tenir compte des majuscules
+- [x] Modèles Word : importer une version, vérifier `{{corps}}`, régler les questions
+- [x] `GET /onboarding` (étape en cours) et `POST /onboarding/complete` : exige l'identité, un mandat actif et au moins une commission ; modèles et membres peuvent attendre
+- [x] Bloquer la création de documents tant que l'onboarding n'est pas terminé (écrans ; l'API le refusera dans `POST /documents`, lot 5)
+- [x] Frontend : `/app/demarrage` (étapes 1 à 5) et `/app/configuration`
 
 **Terminé quand** : un nouveau SG configure son espace et retrouve ses données après déconnexion.
 
 ### Lot 4 : membres et affectations
 
-- [ ] `GET /members` avec recherche
-- [ ] Inviter une ou plusieurs adresses, renvoyer une invitation
-- [ ] Désactiver, réactiver, supprimer logiquement ; modifier le rôle de SG
-- [ ] Affectations du mandat : officier de chaque commission, Directeurs de projet
-- [ ] Frontend : `/app/membres`, `/app/affectations`, étape 5 de l'onboarding
+- [x] `GET /members` avec recherche
+- [x] Inviter une ou plusieurs adresses (avancé au lot 3), renvoyer une invitation
+- [x] Désactiver, réactiver, supprimer logiquement ; modifier le rôle de SG
+- [x] Affectations du mandat : officier de chaque commission, Directeurs de projet
+- [x] Frontend : `/app/membres`, `/app/affectations`, étape 5 de l'onboarding
 
 **Terminé quand** : nommer un officier lui ouvre le rapport mensuel de ses seules commissions.
 

@@ -1,6 +1,11 @@
-/** Une commission en cours d'édition. `key` sert à React : le nom, lui, peut changer. */
+/**
+ * Une commission en cours d'édition. `key` sert à React : le nom, lui, peut changer.
+ * `id` : celui d'une commission déjà enregistrée (elle garde ainsi son officier) ; absent pour
+ * une nouvelle, ou pour une commission recopiée depuis un autre mandat.
+ */
 export interface DraftCommission {
   key: string;
+  id?: number;
   name: string;
 }
 
@@ -11,8 +16,17 @@ export function newCommissionKey(): string {
   return `commission-${lastKey}`;
 }
 
-/** Prépare une liste existante pour l'édition (ou la recopie depuis un autre mandat). */
-export function toDrafts(commissions: readonly { name: string }[]): DraftCommission[] {
+/** Prépare la liste enregistrée d'un mandat pour l'édition. */
+export function toDrafts(commissions: readonly { id: number; name: string }[]): DraftCommission[] {
+  return commissions.map((commission) => ({
+    key: newCommissionKey(),
+    id: commission.id,
+    name: commission.name,
+  }));
+}
+
+/** Recopie les commissions d'un autre mandat : ce sont de nouvelles commissions. */
+export function copyDrafts(commissions: readonly { name: string }[]): DraftCommission[] {
   return commissions.map((commission) => ({ key: newCommissionKey(), name: commission.name }));
 }
 

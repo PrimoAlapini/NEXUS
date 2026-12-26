@@ -2,6 +2,7 @@
 
 import os
 from dataclasses import dataclass, field
+from pathlib import Path
 
 from dotenv import load_dotenv
 
@@ -18,6 +19,7 @@ def _bool(name: str, default: bool) -> bool:
 
 
 ENVIRONMENT = os.getenv("APP_ENV", "local")
+ROOT = Path(__file__).resolve().parents[2]
 
 
 @dataclass(frozen=True)
@@ -46,6 +48,18 @@ class Settings:
     smtp_password: str = os.getenv("SMTP_PASSWORD", "")
     smtp_starttls: bool = _bool("SMTP_STARTTLS", True)
     mail_from: str = os.getenv("MAIL_FROM", "NEXUS <no-reply@nexus.test>")
+
+    # Fichiers : Cloudinary si les trois clés sont remplies, sinon STORAGE_DIR (hors production).
+    cloudinary_cloud_name: str = os.getenv("CLOUDINARY_CLOUD_NAME", "")
+    cloudinary_api_key: str = os.getenv("CLOUDINARY_API_KEY", "")
+    cloudinary_api_secret: str = os.getenv("CLOUDINARY_API_SECRET", "")
+    storage_dir: Path = Path(os.getenv("STORAGE_DIR", "") or ROOT / "storage")
+
+    @property
+    def cloudinary_configured(self) -> bool:
+        return bool(
+            self.cloudinary_cloud_name and self.cloudinary_api_key and self.cloudinary_api_secret
+        )
 
     @property
     def is_production(self) -> bool:

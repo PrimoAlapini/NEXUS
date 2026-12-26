@@ -1,9 +1,10 @@
 import { Plus, Search, SearchX } from 'lucide-react';
-import { useState } from 'react';
+import { useCallback, useDeferredValue, useState } from 'react';
+import { toast } from 'sonner';
 import { t } from '@/locales';
-import { fullName } from '@/shared/lib/fullName';
-import { useCurrentOrganisation, useCurrentUser } from '@/shared/session';
+import { errorMessage } from '@/shared/api';
 import { isOrgAdmin, type AccountStatus } from '@/shared/domain';
+import { useCurrentOrganisation, useCurrentUser } from '@/shared/session';
 import { Alert } from '@/shared/ui/Alert';
 import { Avatar } from '@/shared/ui/Avatar';
 import { Badge, type BadgeTone } from '@/shared/ui/Badge';
@@ -12,8 +13,10 @@ import { EmptyState } from '@/shared/ui/EmptyState';
 import { Eyebrow } from '@/shared/ui/Eyebrow';
 import { Input } from '@/shared/ui/Input';
 import { PageHeader } from '@/shared/ui/PageHeader';
-import { InviteDialog, RolesDialog } from '../components/MemberDialogs';
-import { DEMO_MEMBERS, type Member } from '../demo';
+import { QueryState } from '@/shared/ui/QueryState';
+import { useMemberAction, useMembers, type MemberAction } from '../api';
+import { DeleteDialog, InviteDialog, RolesDialog } from '../components/MemberDialogs';
+import { memberName, type Member } from '../types';
 
 const STATUS_TONES: Record<AccountStatus, BadgeTone> = {
   active: 'neutral',
@@ -21,36 +24,42 @@ const STATUS_TONES: Record<AccountStatus, BadgeTone> = {
   disabled: 'danger',
 };
 
+const DONE = {
+  resend: 'members.actions.resent',
+  disable: 'members.actions.disabled',
+  enable: 'members.actions.enabled',
+} as const satisfies Record<Exclude<MemberAction, 'delete'>, string>;
+
 /** Annuaire des membres (maquette 29). Le SG invite (31), modifie les rôles (30), désactive. */
 export function MembersPage() {
   const user = useCurrentUser();
   const canManage = isOrgAdmin(user.roles);
   const organisationName = useCurrentOrganisation().name;
 
-  // Démo : les changements de statut et l'invitation restent dans la page.
-  const [statuses, setStatuses] = useState<Record<number, AccountStatus>>({});
   const [search, setSearch] = useState('');
+  const query = useDeferredValue(search.trim());
+  const members = useMembers(query);
+  const action = useMemberAction();
+
   const [editing, setEditing] = useState<Member | null>(null);
+  const [deleting, setDeleting] = useState<Member | null>(null);
   const [inviting, setInviting] = useState(false);
   const [invited, setInvited] = useState<string | null>(null);
+  const closeEditing = useCallback(() => setEditing(null), []);
+  const closeDeleting = useCallback(() => setDeleting(null), []);
+  const closeInviting = useCallback(() => setInviting(false), []);
 
-  const query = search.trim().toLowerCase();
-  const members = DEMO_MEMBERS.map((member) => ({
-    ...member,
-    status: statuses[member.id] ?? member.status,
-  })).filter(
-    (member) =>
-      !query ||
-      fullName(member).toLowerCase().includes(query) ||
-      member.email.toLowerCase().includes(query),
-  );
-
-  function toggleStatus(member: Member) {
-    setStatuses((current) => ({
-      ...current,
-      [member.id]: member.status === 'disabled' ? 'active' : 'disabled',
-    }));
+  function run(kind: Exclude<MemberAction, 'delete'>, member: Member) {
+    action.mutate(
+      { action: kind, id: member.id },
+      {
+        onSuccess: () => toast.success(t(DONE[kind], { name: memberName(member) })),
+        onError: (error) => toast.error(errorMessage(error)),
+      },
+    );
   }
+
+  const busy = (member: Member) => action.isPending && action.variables?.id === member.id;
 
   return (
     <div className="space-y-6">
@@ -85,86 +94,117 @@ export function MembersPage() {
           onChange={(event) => setSearch(event.target.value)}
           placeholder={t('members.searchPlaceholder')}
           aria-label={t('common.search')}
+          maxLength={100}
           className="pl-9"
         />
       </div>
 
-      {members.length === 0 ? (
-        <EmptyState
-          icon={SearchX}
-          title={t('members.noResultTitle')}
-          description={t('members.noResultDescription')}
+      <QueryState query={members}>
+        {(list) =>
+          list.length === 0 ? (
+            <EmptyState
+              icon={SearchX}
+              title={t('members.noResultTitle')}
+              description={t('members.noResultDescription')}
+            />
+          ) : (
+            <ul className="divide-y divide-border rounded-2xl border border-border bg-surface px-4">
+              {list.map((member) => {
+                const isSelf = member.id === user.id;
+                const name = memberName(member);
+                return (
+                  <li
+                    key={member.id}
+                    className="flex flex-col gap-3 py-4 md:flex-row md:items-center md:justify-between"
+                  >
+                    <div className="flex min-w-0 items-start gap-3">
+                      <Avatar name={name} />
+                      <div className="min-w-0 space-y-1.5">
+                        <div className="min-w-0">
+                          <p className="font-semibold break-words">
+                            {name}
+                            {isSelf && (
+                              <span className="ml-2 text-sm font-normal text-muted">
+                                {t('members.you')}
+                              </span>
+                            )}
+                          </p>
+                          <p className="truncate text-sm text-muted">{member.email}</p>
+                        </div>
+                        <div className="flex flex-wrap gap-1.5">
+                          {member.roles.map((role) => (
+                            <Badge key={role} tone={role === 'member' ? 'neutral' : 'primary'}>
+                              {t(`roles.${role}`)}
+                            </Badge>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2 md:justify-end">
+                      <Badge tone={STATUS_TONES[member.status]} dot>
+                        {t(`members.status.${member.status}`)}
+                      </Badge>
+                      {canManage && !isSelf && (
+                        <>
+                          {member.status === 'invited' ? (
+                            <Button
+                              variant="secondary"
+                              size="sm"
+                              loading={busy(member) && action.variables?.action === 'resend'}
+                              onClick={() => run('resend', member)}
+                            >
+                              {t('members.actions.resend')}
+                            </Button>
+                          ) : (
+                            <Button
+                              variant="secondary"
+                              size="sm"
+                              loading={busy(member) && action.variables?.action !== 'resend'}
+                              onClick={() =>
+                                run(member.status === 'disabled' ? 'enable' : 'disable', member)
+                              }
+                            >
+                              {member.status === 'disabled'
+                                ? t('members.actions.enable')
+                                : t('members.actions.disable')}
+                            </Button>
+                          )}
+                          <Button variant="secondary" size="sm" onClick={() => setEditing(member)}>
+                            {t('members.actions.editRoles')}
+                          </Button>
+                          <Button variant="ghost" size="sm" onClick={() => setDeleting(member)}>
+                            {member.status === 'invited'
+                              ? t('members.actions.cancelInvitation')
+                              : t('members.actions.delete')}
+                          </Button>
+                        </>
+                      )}
+                      {canManage && isSelf && (
+                        <Button variant="secondary" size="sm" onClick={() => setEditing(member)}>
+                          {t('members.actions.editRoles')}
+                        </Button>
+                      )}
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          )
+        }
+      </QueryState>
+
+      {editing && <RolesDialog member={editing} onClose={closeEditing} />}
+      {deleting && <DeleteDialog member={deleting} onClose={closeDeleting} />}
+      {inviting && (
+        <InviteDialog
+          onClose={closeInviting}
+          onInvited={(email) => {
+            setInvited(email);
+            setInviting(false);
+          }}
         />
-      ) : (
-        <ul className="divide-y divide-border rounded-2xl border border-border bg-surface px-4">
-          {members.map((member) => {
-            const isSelf = member.id === user.id;
-            return (
-              <li
-                key={member.id}
-                className="flex flex-col gap-3 py-4 md:flex-row md:items-center md:justify-between"
-              >
-                <div className="flex min-w-0 items-start gap-3">
-                  <Avatar name={fullName(member)} />
-                  <div className="min-w-0 space-y-1.5">
-                    <div>
-                      <p className="font-semibold">
-                        {fullName(member)}
-                        {isSelf && (
-                          <span className="ml-2 text-sm font-normal text-muted">
-                            {t('members.you')}
-                          </span>
-                        )}
-                      </p>
-                      <p className="truncate text-sm text-muted">{member.email}</p>
-                    </div>
-                    <div className="flex flex-wrap gap-1.5">
-                      {member.roles.map((role) => (
-                        <Badge key={role} tone={role === 'member' ? 'neutral' : 'primary'}>
-                          {t(`roles.${role}`)}
-                        </Badge>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2 md:justify-end">
-                  <Badge tone={STATUS_TONES[member.status]} dot>
-                    {t(`members.status.${member.status}`)}
-                  </Badge>
-                  {canManage && !isSelf && member.status === 'invited' && (
-                    <Button variant="secondary" size="sm">
-                      {t('members.actions.resend')}
-                    </Button>
-                  )}
-                  {canManage && !isSelf && member.status !== 'invited' && (
-                    <>
-                      <Button variant="secondary" size="sm" onClick={() => setEditing(member)}>
-                        {t('members.actions.editRoles')}
-                      </Button>
-                      <Button variant="secondary" size="sm" onClick={() => toggleStatus(member)}>
-                        {member.status === 'disabled'
-                          ? t('members.actions.enable')
-                          : t('members.actions.disable')}
-                      </Button>
-                    </>
-                  )}
-                </div>
-              </li>
-            );
-          })}
-        </ul>
       )}
-
-      <RolesDialog member={editing} onClose={() => setEditing(null)} />
-      <InviteDialog
-        open={inviting}
-        onClose={() => setInviting(false)}
-        onInvited={(email) => {
-          setInvited(email);
-          setInviting(false);
-        }}
-      />
     </div>
   );
 }

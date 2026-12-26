@@ -14,6 +14,7 @@ import { Eyebrow } from '@/shared/ui/Eyebrow';
 import { PageHeader } from '@/shared/ui/PageHeader';
 import { buttonClasses } from '@/shared/ui/styles';
 import { ContextForm } from '../components/ContextForm';
+import { OnboardingGate } from '../components/OnboardingGate';
 import { ProxyForm } from '../components/ProxyForm';
 import { TemplateCard } from '../components/TemplateCard';
 
@@ -24,6 +25,14 @@ function parseType(value: string | undefined): DocumentType | undefined {
 
 /** Démarrer un document d'un type donné (maquettes 07 à 10). */
 export function StartDocumentPage() {
+  return (
+    <OnboardingGate>
+      <StartDocument />
+    </OnboardingGate>
+  );
+}
+
+function StartDocument() {
   const user = useCurrentUser();
   const type = parseType(useParams().type);
   const organisationName = useCurrentOrganisation().name;

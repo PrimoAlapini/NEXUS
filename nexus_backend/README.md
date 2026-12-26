@@ -19,8 +19,8 @@ docs/              architecture-bdd.md (schéma), contrat-api.md (routes), plan-
 ## Installation
 
 ```bash
-python -m venv .venv
-.venv\Scripts\activate          # Windows
+python -m venv .venv                # une seule fois
+source .venv/Scripts/activate       # Git Bash ; PowerShell : .venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 cp .env.example .env            # puis adapter DATABASE_URL
 ```
@@ -78,7 +78,7 @@ Contenu :
 | Types de réunion | Assemblée des membres, Conseil de coordination |
 
 Mot de passe des comptes actifs : `SEED_PASSWORD` (`.env`), sinon `Nexus2026!`.
-Les modèles Word ne sont pas créés par les seeders : ils demandent un fichier sur Cloudinary.
+Les modèles Word ne sont pas créés par les seeders : le SG les importe dans Configuration → Modèles Word.
 
 ## Lancer l'API
 
@@ -99,6 +99,12 @@ Le Super Admin invite les SG depuis `/admin/organisations`. Pour les autres comp
 ```bash
 python -m app.commands.invite louise@jci-cotonou-etoile.test
 ```
+
+## Fichiers (logos, modèles Word)
+
+Avec `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY` et `CLOUDINARY_API_SECRET` remplis, les fichiers vont sur Cloudinary, dans `nexus/{id de l'organisation}/`. Les logos sont publics, les modèles Word en accès protégé. Sans ces clés, ils sont rangés dans `STORAGE_DIR` (par défaut `nexus_backend/storage`, ignoré par git), ce qui est refusé en production. La base ne garde que la référence et l'empreinte SHA-256 de chaque fichier.
+
+Les tests n'envoient jamais rien sur Cloudinary : ils vident ces clés et utilisent un dossier temporaire.
 
 ## Tests
 

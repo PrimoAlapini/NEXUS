@@ -5,6 +5,7 @@ import { Badge } from '@/shared/ui/Badge';
 import { Eyebrow } from '@/shared/ui/Eyebrow';
 import { PageHeader } from '@/shared/ui/PageHeader';
 import { DocumentTypeGrid } from '../components/DocumentTypeGrid';
+import { OnboardingGate } from '../components/OnboardingGate';
 
 /** Choix du type de document (maquette 06). */
 export function NewDocumentPage() {
@@ -24,7 +25,9 @@ export function NewDocumentPage() {
           </Badge>
         }
       />
-      <DocumentTypeGrid roles={user.roles} />
+      <OnboardingGate>
+        <DocumentTypeGrid roles={user.roles} />
+      </OnboardingGate>
     </div>
   );
 }

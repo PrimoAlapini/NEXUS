@@ -579,13 +579,19 @@
       "editRoles": "Modifier les rôles",
       "disable": "Désactiver",
       "enable": "Réactiver",
-      "resend": "Renvoyer l'invitation"
+      "resend": "Renvoyer l'invitation",
+      "delete": "Supprimer",
+      "cancelInvitation": "Annuler l'invitation",
+      "resent": "Nouveau lien envoyé à {name}.",
+      "disabled": "{name} est désactivé et a été déconnecté.",
+      "enabled": "{name} est réactivé."
     },
     "roles": {
       "title": "Modifier les rôles",
       "save": "Enregistrer",
       "orgAdminHint": "Valide et archive les documents, administre l’organisation.",
-      "mandateHint": "Officier et Directeur de projet dépendent du mandat : ils se règlent dans Affectations."
+      "mandateHint": "Officier et Directeur de projet dépendent du mandat : ils se règlent dans Affectations.",
+      "saved": "Rôles de {name} enregistrés."
     },
     "invite": {
       "title": "Inviter un membre",
@@ -594,6 +600,16 @@
       "submit": "Envoyer l’invitation",
       "sentTitle": "Invitation envoyée",
       "sentDescription": "Un lien d’activation a été envoyé à {email}."
+    },
+    "delete": {
+      "title": "Supprimer ce compte ?",
+      "description": "{name} n'aura plus accès à l'espace et perdra ses affectations. Ses documents restent dans les archives. L'action est définitive.",
+      "confirm": "Supprimer le compte",
+      "done": "Le compte de {name} est supprimé.",
+      "cancelTitle": "Annuler l'invitation ?",
+      "cancelDescription": "Le lien envoyé à {name} ne fonctionnera plus.",
+      "cancelConfirm": "Annuler l'invitation",
+      "cancelled": "L'invitation de {name} est annulée."
     }
   },
   "assignments": {
@@ -608,7 +624,16 @@
     "commissions": "Commissions du mandat",
     "unassigned": "Non attribué",
     "catalogHint": "Un officier peut tenir plusieurs commissions. Les commissions du mandat se créent dans la configuration.",
-    "manageCommissions": "Gérer les commissions"
+    "manageCommissions": "Gérer les commissions",
+    "inactive": "(désactivé)",
+    "declared": "{name} est Directeur de projet pour ce mandat.",
+    "removed": "{name} n'est plus Directeur de projet.",
+    "removeNamed": "Retirer {name}",
+    "officerSaved": "Officier de « {name} » enregistré.",
+    "noCommission": "Ce mandat n'a pas encore de commission.",
+    "noMandateTitle": "Aucun mandat actif",
+    "noMandateDescription": "Les affectations se font pour le mandat actif. Choisissez-en un dans la configuration.",
+    "manageMandates": "Gérer les mandats"
   },
   "configuration": {
     "title": "Configuration de l’organisation",
@@ -625,7 +650,7 @@
       "title": "Identité",
       "name": "Nom de l’organisation",
       "code": "Sigle pour les fichiers",
-      "codeHint": "Repris dans le nom des fichiers Word et les références.",
+      "codeHint": "Fixé à la création de l’espace : il est repris dans les références des documents.",
       "currency": "Devise (code ISO)",
       "vocabulary": "Vocabulaire",
       "commissionLabel": "Nom d’une commission",
@@ -633,7 +658,16 @@
       "validatorLabel": "Fonction de validation",
       "logo": "Logo de l’organisation",
       "logoHint": "PNG, JPG ou WebP · 512 Ko maximum.",
-      "logoFile": "Fichier du logo"
+      "logoFile": "Fichier du logo",
+      "currencyHint": "Code à 3 lettres, ex. XOF ou EUR.",
+      "currencyInvalid": "Trois lettres, ex. XOF.",
+      "logoType": "Choisissez une image PNG, JPG ou WebP.",
+      "logoTooBig": "Ce fichier dépasse 512 Ko.",
+      "logoAlt": "Logo de {organisation}",
+      "noLogo": "Aucun logo",
+      "logoSend": "Envoyer le logo",
+      "logoSaved": "Logo enregistré.",
+      "logoRemove": "Retirer le logo"
     },
     "mandates": {
       "title": "Mandats et réunions",
@@ -644,7 +678,18 @@
       "name": "Nom du nouveau mandat",
       "start": "Date de début",
       "end": "Date de fin",
-      "add": "Ajouter le mandat"
+      "add": "Ajouter le mandat",
+      "activeHint": "Les rôles (officiers, Directeurs de projet) suivent le mandat actif.",
+      "chooseActive": "Choisir le mandat actif",
+      "activate": "Rendre actif",
+      "activated": "Le mandat {name} est maintenant actif.",
+      "added": "Mandat {name} ajouté.",
+      "none": "Aucun mandat pour le moment. Ajoutez-en un ci-dessous.",
+      "nameInvalid": "Le nom doit contenir au moins une lettre ou un chiffre.",
+      "endBeforeStart": "La date de fin doit être après la date de début.",
+      "meetingTypesTitle": "Types de réunion",
+      "meetingTypesTooMany": "30 types de réunion au maximum.",
+      "meetingTypeTooLong": "Chaque type de réunion fait 120 caractères au maximum."
     },
     "commissions": {
       "title": "Commissions du mandat",
@@ -671,7 +716,7 @@
     "templates": {
       "heading": "Modèles propres à votre espace",
       "description": "Importez vos fichiers .docx : leur mise en page est reprise telle quelle. Un nouveau modèle ne modifie pas les documents déjà créés.",
-      "count": "{count} modèles actifs",
+      "count": "{count} modèle(s) actif(s)",
       "active": "Modèle actif · v{version}",
       "newVersion": "Nouvelle version",
       "title": "Intitulé du modèle",
@@ -694,7 +739,15 @@
       "moveUp": "Monter la question",
       "remove": "Supprimer la question",
       "addQuestion": "Ajouter une question",
-      "import": "Importer le modèle"
+      "import": "Importer le modèle",
+      "missing": "Aucun modèle : ce type de document ne peut pas encore être créé",
+      "importFirst": "Importer un modèle",
+      "keepFile": "Sans nouveau fichier, {file} est gardé.",
+      "fileType": "Choisissez un fichier Word (.docx).",
+      "fileTooBig": "Ce fichier dépasse 10 Mo.",
+      "defaultQuestions": "Des questions adaptées à ce type de document seront proposées. Vous pourrez les modifier avec « Nouvelle version ».",
+      "keyHint": "Minuscules, chiffres et _ ; ex. budget_prevu.",
+      "saved": "Modèle enregistré (version {version})."
     }
   },
   "onboarding": {
@@ -738,12 +791,14 @@
     },
     "commissions": {
       "hint": "Ajoutez les commissions de ce mandat dans l’ordre où vous voulez les voir. Les officiers seront désignés à la fin.",
-      "required": "Ajoutez au moins une commission pour continuer."
+      "required": "Ajoutez au moins une commission pour continuer.",
+      "noMandate": "Créez d'abord le premier mandat à l'étape précédente."
     },
     "templates": {
       "hint": "Importez le fichier .docx de chaque type. Sans modèle, ce type de document ne peut pas être créé.",
-      "imported": "Fichier choisi",
-      "questionsNotice": "Les questions de chaque modèle se règlent ensuite dans Configuration › Modèles Word."
+      "imported": "Importé · v{version}",
+      "questionsNotice": "Les questions de chaque modèle se règlent ensuite dans Configuration › Modèles Word.",
+      "sending": "Envoi du fichier…"
     },
     "members": {
       "hint": "Chaque personne reçoit un lien pour activer son compte. Officiers et Directeurs de projet se désignent ensuite dans les affectations.",

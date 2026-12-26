@@ -44,7 +44,7 @@ Erreur sur un champ (**422**), qu'elle vienne du format ou d'une règle métier 
 { "detail": [{ "loc": ["body", "email"], "msg": "Ce champ est obligatoire.", "type": "missing" }] }
 ```
 
-Le frontend en tire `fieldErrors = { "email": ["Ce champ est obligatoire."] }` : le premier élément de `loc` est retiré, le reste est joint par des points. Les messages sont en français et s'affichent tels quels sous les champs. La valeur saisie n'est jamais renvoyée.
+Le frontend en tire `fieldErrors = { "email": ["Ce champ est obligatoire."] }` : le premier élément de `loc` est retiré, le reste est joint par des points. Les messages sont en français et s'affichent tels quels sous les champs. La valeur saisie n'est jamais renvoyée. Dans une liste, l'indice fait partie du chemin : `["body", "commissions", 2, "name"]` donne `commissions.2.name`.
 
 | Code HTTP | `ApiError.kind` côté frontend |
 | --- | --- |
@@ -65,9 +65,21 @@ Le frontend en tire `fieldErrors = { "email": ["Ce champ est obligatoire."] }` :
 | `csrf_invalid` | 403 | Jeton CSRF absent ou périmé |
 | `organisation_not_found` | 404 | Organisation inconnue ou supprimée |
 | `organisation_disabled` | 409 | Invitation renvoyée alors que l'organisation est désactivée |
-| `already_activated` | 409 | Invitation renvoyée alors que le SG a déjà activé son compte |
+| `already_activated` | 409 | Invitation renvoyée à un compte déjà activé |
 | `link_expired` | 410 | Lien inconnu, expiré, remplacé ou déjà utilisé |
 | `too_many_attempts` | 429 | Limite atteinte ; en-tête `Retry-After` en secondes |
+| `mandate_not_found`, `template_not_found`, `logo_not_found`, `member_not_found`, `commission_not_found` | 404 | Élément inconnu ou d'une autre organisation |
+| `last_org_admin` | 409 | L'organisation garderait moins d'un SG actif (D3) |
+| `self_action` | 409 | Un SG tente de se désactiver ou de se supprimer |
+| `member_invited` | 409 | Désactivation d'un compte pas encore activé |
+| `commission_in_use` | 409 | Commission utilisée par un document : suppression refusée |
+| `onboarding_incomplete` | 409 | Il manque un mandat actif ou une commission |
+| `template_conflict` | 409 | Deux versions du même modèle envoyées en même temps |
+| `rule_violation` | 409 | Autre règle métier non respectée |
+| `file_too_large` | 413 | Fichier au-delà de la limite de la route |
+| `file_empty`, `file_type`, `template_invalid` | 422 | Fichier vide, type refusé, Word invalide ou sans `{{corps}}` |
+| `storage_failed` | 502 | Cloudinary a refusé le fichier ou n'a pas répondu |
+| `storage_unavailable` | 503 | Production sans Cloudinary configuré |
 
 ## 2. Routes
 
@@ -185,6 +197,124 @@ Désactiver une organisation déjà désactivée (ou réactiver une organisation
 - `code` : de 3 à 12 lettres sans accent ou chiffres, mis en majuscules par l'API, unique parmi les organisations non supprimées.
 - `sgEmail` : ne doit appartenir à aucun compte NEXUS existant.
 - Suppression : l'espace et ses comptes disparaissent, les données restent en base. Le code et les adresses e-mail redeviennent disponibles. Aucune route ne permet de revenir en arrière.
+
+### Configuration de l'organisation (lot 3)
+
+Lecture : tout membre de l'organisation. Écriture : SG seulement (**403** sinon). Le Super Admin n'a pas d'organisation : **403** partout. Un identifiant appartenant à une autre organisation répond **404**, comme s'il n'existait pas.
+
+| Route | Corps envoyé | Succès | Erreurs propres à la route |
+| --- | --- | --- | --- |
+| `GET /organisation` | | 200 `OrganisationSettings` | |
+| `PUT /organisation` | `{ name, currency, commissionLabel, commissionHeadLabel, validatorLabel }` | 200 `OrganisationSettings` | 422 ; `currency` : 3 lettres, mises en majuscules |
+| `PUT /organisation/logo` | fichier brut (voir « Envoi de fichiers ») | 200 `OrganisationSettings` | 413 `file_too_large` (512 Ko), 422 `file_type` (PNG, JPEG, WebP seulement, contenu vérifié), 422 `file_empty` |
+| `DELETE /organisation/logo` | | 200 `OrganisationSettings` | |
+| `GET /organisation/logo?v={fileId}` | | 200 image (stockage local) ou 302 vers Cloudinary | 404 `logo_not_found` |
+| `GET /organisation/meeting-types` | | 200 `{ names: string[] }` | |
+| `PUT /organisation/meeting-types` | `{ names: string[] }` (30 au plus) | 200 `{ names }`, vides et doublons (majuscules ignorées) retirés | 422 |
+| `GET /mandates` | | 200 `Mandate[]`, le plus récent en premier | |
+| `POST /mandates` | `{ name, startDate, endDate }` | 201 `Mandate` ; actif seulement s'il n'y en avait aucun | 422 sur `name` (même nom ou même code de référence qu'un autre mandat, nom sans chiffre ni lettre), `endDate` (pas après le début) |
+| `PUT /mandates/{id}` | `{ name, startDate, endDate }` | 200 `Mandate` | idem ; 422 sur `name` si le code change alors que des documents sont signés |
+| `POST /mandates/{id}/activate` | | 200 `Mandate`, les autres mandats deviennent inactifs | 404 `mandate_not_found` |
+| `GET /mandates/{id}/commissions` | | 200 `{ id, name }[]`, dans l'ordre d'affichage | 404 `mandate_not_found` |
+| `PUT /mandates/{id}/commissions` | `{ commissions: [{ id?, name }] }` (60 au plus) | 200 la liste enregistrée | 422 sur `commissions.{i}.name` (doublon, majuscules ignorées) ou `commissions.{i}.id` (inconnu) ; 409 `commission_in_use` |
+| `GET /templates` | | 200 `TemplateSlot[]` : DPJ, RMC, RPJ, PRO, chacun avec son modèle actif ou `null` | |
+| `GET /templates/{id}` | | 200 `Template` (toute version, même inactive) | 404 `template_not_found` |
+| `POST /templates/files` | fichier Word brut | 201 `{ fileId, fileName }` | 413 `file_too_large` (10 Mo), 422 `template_invalid` (pas un .docx, ou sans `{{corps}}`), 422 `file_empty` |
+| `POST /templates` | `{ documentType, title, fileId?, questions? }` | 201 `Template`, nouvelle version active | 422 sur `fileId` (inconnu, ou aucun fichier à reprendre), `questions` ; 409 `template_conflict` (deux envois simultanés) |
+| `GET /onboarding` | | 200 `OnboardingState` | |
+| `POST /onboarding/complete` | | 200 `OnboardingState` ; sans effet si déjà terminé | 409 `onboarding_incomplete` |
+
+Enregistrer les commissions remplace toute la liste du mandat : une commission avec `id` est renommée, une sans `id` est créée, une absente est supprimée. L'ordre reçu devient l'ordre d'affichage. Supprimer une commission utilisée par un document est refusé (**409** `commission_in_use`, décision D4). Recopier les commissions d'un autre mandat se fait côté frontend : lire ses commissions, puis les envoyer sans `id`.
+
+`OrganisationSettings` (`src/features/configuration/types.ts`) :
+
+```json
+{
+  "id": 1, "name": "JCI Cotonou Etoile", "code": "JCICE", "currency": "XOF",
+  "commissionLabel": "Commission", "commissionHeadLabel": "Officier", "validatorLabel": "Secrétaire Général",
+  "logoUrl": "/api/organisation/logo?v=12", "onboardingCompleted": true
+}
+```
+
+`code` est fixé par le Super Admin et non modifiable ici : il entre dans les références des documents. `logoUrl` est `null` sans logo ; sa valeur change à chaque nouveau logo, ce qui évite le cache du navigateur.
+
+`Mandate` : `{ id, name, code, startDate, endDate, isActive, commissionCount }`. `code` est le code de référence calculé à partir du nom (« 2026-2027 » et « 2026 2027 » donnent le même code, d'où le refus).
+
+`Template` :
+
+```json
+{
+  "id": 7, "documentType": "DPJ", "version": 2, "title": "Fiche projet",
+  "fileName": "fiche-projet.docx", "createdAt": "2026-12-26T10:00:00Z",
+  "questions": [
+    { "section": "Idée du projet", "key": "idee", "label": "Quelle est l'idée ?", "answerType": "long_text", "required": true }
+  ]
+}
+```
+
+- `fileId` absent : la nouvelle version garde le fichier de la version active.
+- `questions` absent : celles de la version active, sinon les questions par défaut du type (décision D5).
+- La procuration (PRO) n'a jamais de questions ; les autres types en ont au moins une.
+- `key` : minuscules, chiffres et `_`, commence par une lettre, unique dans le modèle.
+- `answerType` : `short_text`, `long_text`, `number`, `amount`, `date`.
+
+`OnboardingState` : `{ completed, step, hasActiveMandate, commissions, templates, members }`. `step` vaut `identite` sans mandat actif, `commissions` sans commission dans le mandat actif, sinon `modeles`. Terminer exige un mandat actif et au moins une commission ; modèles et membres peuvent attendre. `members` compte les comptes non désactivés autres que les SG.
+
+### Membres et affectations (lot 4)
+
+Annuaire : tout membre ; les membres non SG ne voient que les comptes actifs. Tout le reste : SG seulement. Un compte d'une autre organisation, ou supprimé, répond **404** `member_not_found`.
+
+| Route | Corps envoyé | Succès | Erreurs propres à la route |
+| --- | --- | --- | --- |
+| `GET /members?search=` | | 200 `Member[]`, par nom puis adresse ; `search` (100 caractères au plus) cherche chaque mot dans le prénom, le nom et l'adresse | |
+| `POST /members/invitations` | `{ emails: string[], orgAdmin?: false }` (1 à 50 adresses) | 201 `{ invited: string[] }`, un lien d'activation par adresse ; `orgAdmin` : les comptes seront SG | 422 sur `emails.{i}` (doublon dans la liste, compte NEXUS existant) ; rien n'est créé si une adresse est refusée |
+| `POST /members/{id}/invitation` | | 200 `Member`, nouveau lien envoyé ; le précédent ne fonctionne plus | 409 `already_activated` |
+| `POST /members/{id}/disable` | | 200 `Member`, compte déconnecté partout ; sans effet s'il l'est déjà | 409 `self_action`, `member_invited`, `last_org_admin` |
+| `POST /members/{id}/enable` | | 200 `Member` ; sans effet s'il est déjà actif | |
+| `DELETE /members/{id}` | | 204 | 409 `self_action`, `last_org_admin` |
+| `PUT /members/{id}/org-admin` | `{ orgAdmin }` | 200 `Member` | 409 `last_org_admin` |
+| `GET /mandates/{id}/assignments` | | 200 `Assignments` | 404 `mandate_not_found` |
+| `PUT /commissions/{id}/officer` | `{ userId: number \| null }` | 200 `Assignments` du mandat de la commission | 404 `commission_not_found` ; 422 sur `userId` (inconnu, ou compte non actif) |
+| `POST /mandates/{id}/project-leads` | `{ userId }` | 200 `Assignments` ; sans effet s'il l'était déjà | 404 `mandate_not_found` ; 422 sur `userId` |
+| `DELETE /mandates/{id}/project-leads/{userId}` | | 200 `Assignments` | 404 `mandate_not_found` |
+
+`Member` (`src/features/members/types.ts`) :
+
+```json
+{
+  "id": 6, "firstName": null, "lastName": null, "email": "louise@jci-cotonou-etoile.test",
+  "status": "invited", "roles": ["member"],
+  "invitedAt": "2026-12-26T10:00:00Z", "invitationExpiresAt": "2027-01-02T10:00:00Z"
+}
+```
+
+- `firstName` et `lastName` sont `null` tant que le compte n'est pas activé.
+- `roles` : rôles dans le **mandat actif**, calculés comme pour `GET /auth/me`.
+- `invitedAt` et `invitationExpiresAt` concernent le dernier lien d'activation ; `null` pour un compte activé.
+
+`Assignments` : `{ mandateId, mandateName, isActive, commissions: [{ id, name, officerId }], projectLeadIds, members: [{ id, firstName, lastName, email, status }] }`. `members` contient les comptes actifs, plus les comptes affectés qui ne le sont plus (désactivés), pour que l'écran puisse les afficher.
+
+Règles :
+
+- **Toujours au moins un SG actif** (décision D3). Désactiver, supprimer ou retirer le rôle au dernier SG actif est refusé (**409** `last_org_admin`). Un SG invité ou désactivé ne compte pas. Ce contrôle verrouille l'organisation : deux SG ne peuvent pas se retirer le rôle en même temps.
+- Un SG ne peut ni se désactiver ni se supprimer (**409** `self_action`). Il peut se retirer le rôle de SG s'il en reste un autre.
+- Un compte invité ne se désactive pas (**409** `member_invited`) : on supprime l'invitation.
+- Supprimer un compte est logique : il perd ses sessions, ses liens en attente et ses affectations, et son adresse redevient libre. Ses documents restent.
+- Désactiver un compte garde ses affectations : il les retrouve s'il est réactivé.
+- Seul un compte actif peut être nommé officier ou Directeur de projet. Un officier peut tenir plusieurs commissions. Les rôles changent dès la requête suivante (`GET /auth/me`).
+- Chaque changement est inscrit dans `audit_logs` : `member.invited`, `member.invitation_resent`, `member.disabled`, `member.enabled`, `member.deleted`, `member.org_admin_granted`, `member.org_admin_revoked`, `assignment.officer_set`, `assignment.project_lead_added`, `assignment.project_lead_removed`.
+
+### Envoi de fichiers
+
+Le fichier est envoyé **tel quel** comme corps de la requête, sans formulaire multipart :
+
+| En-tête | Valeur |
+| --- | --- |
+| `Content-Type` | type du fichier (`image/png`, `application/vnd.openxmlformats-officedocument.wordprocessingml.document`…) |
+| `X-File-Name` | nom d'origine, encodé avec `encodeURIComponent` ; facultatif |
+| `X-CSRF-Token` | comme toute écriture |
+
+La taille est contrôlée pendant la lecture (**413** `file_too_large` au-delà de la limite), puis le contenu réel est vérifié : l'extension et le `Content-Type` ne suffisent pas. Les fichiers vont sur Cloudinary si les trois clés `CLOUDINARY_*` sont remplies. Les logos sont publics, les modèles Word en accès protégé. Sinon, hors production, ils vont dans le dossier `STORAGE_DIR`. En production sans Cloudinary : **503** `storage_unavailable`. Si Cloudinary refuse ou ne répond pas : **502** `storage_failed`.
 
 ## 3. Protéger une nouvelle route
 
