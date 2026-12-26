@@ -1,182 +1,209 @@
-import { ArrowLeft, Download, FileSearch, FilePlus2, PenLine, PenSquare } from 'lucide-react';
-import { Link, useParams } from 'react-router-dom';
+import { ArrowLeft, FileSearch, PenLine, PenSquare, Trash2 } from 'lucide-react';
+import { useCallback, useState } from 'react';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { toast } from 'sonner';
 import { t } from '@/locales';
-import { ROUTES, signDocumentPath } from '@/shared/config/routes';
-import { useCurrentOrganisation } from '@/shared/session';
-import type { DocumentStatus } from '@/shared/domain';
-import { useDemoState } from '@/shared/hooks/useDemoState';
+import { errorMessage, toApiError } from '@/shared/api';
+import { ROUTES } from '@/shared/config/routes';
 import { formatDate } from '@/shared/lib/format';
+import { useCurrentOrganisation } from '@/shared/session';
 import { Alert } from '@/shared/ui/Alert';
 import { Button } from '@/shared/ui/Button';
-import { DemoStateBar } from '@/shared/ui/DemoStateBar';
+import { Dialog } from '@/shared/ui/Dialog';
 import { EmptyState } from '@/shared/ui/EmptyState';
+import { LoadError } from '@/shared/ui/LoadError';
+import { Spinner } from '@/shared/ui/Spinner';
 import { buttonClasses } from '@/shared/ui/styles';
+import { useDeleteDocument, useDocument, useReopenDraft } from '../api';
 import { DocumentHeader } from '../components/DocumentHeader';
 import { DocumentPaper } from '../components/DocumentPaper';
 import { DraftStep } from '../components/DraftStep';
 import { QuestionnaireStep } from '../components/QuestionnaireStep';
-import { SignatureReceipt } from '../components/SignatureReceipt';
 import { VersionHistory } from '../components/VersionHistory';
-import {
-  DEMO_CORRECTION_MESSAGE,
-  DEMO_RECEIPT,
-  DEMO_SECTIONS,
-  findDemoDocument,
-  type DocumentSummary,
-} from '../demo';
+import { toPaper, type DocumentDetail } from '../types';
 
-/** Étapes de la vie d'un document, vues par son auteur. */
-const STATES = ['questionnaire', 'draft', 'ready', 'submitted', 'toCorrect', 'archived'] as const;
-type DocumentState = (typeof STATES)[number];
-
-/** Badge affiché pour chaque étape (le questionnaire est encore un brouillon). */
-const STATUS_OF: Record<DocumentState, DocumentStatus> = {
-  questionnaire: 'draft',
-  draft: 'draft',
-  ready: 'ready',
-  submitted: 'submitted',
-  toCorrect: 'toCorrect',
-  archived: 'archived',
-};
-
-/** Page d'un document (maquettes 11 à 16, 21). Son contenu suit l'étape en cours. */
+/** Page d'un document (maquettes 11 à 14). Son contenu suit l'étape en cours. */
 export function DocumentPage() {
-  const document = findDemoDocument(useParams().id);
+  const id = Number(useParams().id);
+  const valid = Number.isInteger(id) && id > 0;
+  const query = useDocument(valid ? id : 0);
 
-  if (!document) {
+  if (!valid || (query.error && toApiError(query.error).kind === 'notFound')) {
+    return <NotFound />;
+  }
+  if (query.data) return <DocumentView key={query.data.id} document={query.data} />;
+  if (query.error) {
     return (
-      <EmptyState
-        icon={FileSearch}
-        title={t('documents.page.notFoundTitle')}
-        description={t('documents.page.notFoundDescription')}
-        action={
-          <Link to={ROUTES.documents} className={buttonClasses({ variant: 'secondary' })}>
-            <ArrowLeft className="size-4" aria-hidden />
-            {t('documents.page.backToList')}
-          </Link>
-        }
+      <LoadError
+        error={query.error}
+        onRetry={() => void query.refetch()}
+        loading={query.isFetching}
       />
     );
   }
-
-  return <DocumentView key={document.id} document={document} />;
+  return (
+    <div className="grid place-items-center py-16">
+      <Spinner />
+    </div>
+  );
 }
 
-function DocumentView({ document }: { document: DocumentSummary }) {
+function NotFound() {
+  return (
+    <EmptyState
+      icon={FileSearch}
+      title={t('documents.page.notFoundTitle')}
+      description={t('documents.page.notFoundDescription')}
+      action={
+        <Link to={ROUTES.documents} className={buttonClasses({ variant: 'secondary' })}>
+          <ArrowLeft className="size-4" aria-hidden />
+          {t('documents.page.backToList')}
+        </Link>
+      }
+    />
+  );
+}
+
+/** Contexte rappelé sous le titre : commission, mois, projet, date prévue. */
+function contextLine(document: DocumentDetail): string {
+  const parts = [
+    document.commission?.name,
+    document.project && t('documents.page.project', { title: document.project.title }),
+    document.plannedDate &&
+      t('documents.page.plannedDate', { date: formatDate(document.plannedDate) }),
+    document.periodLabel,
+    t('documents.page.mandate', { name: document.mandate.name }),
+  ];
+  return parts.filter(Boolean).join(' · ');
+}
+
+function DocumentView({ document }: { document: DocumentDetail }) {
   const organisationName = useCurrentOrganisation().name;
-  // Démo : l'étape affichée part du statut du document et se change avec l'aperçu.
-  const [state, setState] = useDemoState(STATES, document.status);
-  const signed = state === 'submitted' || state === 'toCorrect' || state === 'archived';
+  const [params, setParams] = useSearchParams();
+  const [deleting, setDeleting] = useState(false);
+  const reopen = useReopenDraft(document.id);
+  const closeDeleting = useCallback(() => setDeleting(false), []);
 
-  const paper = (
-    <DocumentPaper
-      organisationName={organisationName}
-      title={document.title}
-      sections={DEMO_SECTIONS}
-      signature={signed ? DEMO_RECEIPT : undefined}
-    />
-  );
-
-  const downloadButton = (
-    <Button variant="secondary">
-      <Download className="size-4" aria-hidden />
-      {t('documents.actions.download', { version: document.version })}
-    </Button>
-  );
-
-  const history = (
-    <VersionHistory
-      versions={[
-        {
-          version: document.version,
-          detail: signed
-            ? `${formatDate(DEMO_RECEIPT.signedAt)} · ${DEMO_RECEIPT.code}`
-            : `${t(`documents.templates.${document.type}`)} · ${organisationName}`,
-          status: STATUS_OF[state],
-          downloadable: signed,
-        },
-      ]}
-    />
-  );
+  // Brouillon : questionnaire tant que le texte n'est pas rédigé, ou sur demande (?etape=questionnaire).
+  const step =
+    document.status !== 'draft'
+      ? 'text'
+      : document.sections.length === 0 || params.get('etape') === 'questionnaire'
+        ? 'questionnaire'
+        : 'draft';
+  const goTo = (next: 'questionnaire' | 'draft') =>
+    setParams(next === 'questionnaire' ? { etape: 'questionnaire' } : {}, { replace: true });
 
   return (
     <div className="space-y-6">
-      <DemoStateBar
-        value={state}
-        onChange={setState}
-        options={STATES.map((value) => ({ value, label: t(`demo.state.${value}`) }))}
-      />
-
       <DocumentHeader
         document={document}
-        status={STATUS_OF[state]}
+        status={document.status}
         organisationName={organisationName}
       />
+      <p className="-mt-3 text-sm text-muted">{contextLine(document)}</p>
 
-      {state === 'questionnaire' && <QuestionnaireStep onSubmit={() => setState('draft')} />}
+      {step === 'questionnaire' && (
+        <QuestionnaireStep document={document} onDrafted={() => goTo('draft')} />
+      )}
 
-      {state === 'draft' && <DraftStep onConfirm={() => setState('ready')} />}
+      {step === 'draft' && (
+        <DraftStep document={document} onEditAnswers={() => goTo('questionnaire')} />
+      )}
 
-      {state === 'ready' && (
+      {step === 'text' && (
         <>
           <div className="space-y-1">
             <h2 className="text-2xl font-semibold">{t('documents.preview.title')}</h2>
             <p className="text-sm text-muted">{t('documents.preview.hint')}</p>
           </div>
-          {paper}
-          {/* Pas encore signé : on retouche la même version. Seule une modification après
-              signature crée une nouvelle version (note « Update pour la maquette » §4). */}
-          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-            <Button variant="secondary" onClick={() => setState('draft')}>
-              <PenSquare className="size-4" aria-hidden />
-              {t('documents.actions.backToDraft')}
-            </Button>
-            <Link to={signDocumentPath(document.id)} className={buttonClasses()}>
-              <PenLine className="size-4" aria-hidden />
-              {t('documents.actions.sign')}
-            </Link>
-          </div>
-          {history}
+          <DocumentPaper
+            organisationName={organisationName}
+            title={document.title}
+            sections={toPaper(document.sections)}
+          />
+          {document.status === 'ready' && (
+            <>
+              <Alert title={t('documents.ready.title')}>{t('documents.ready.description')}</Alert>
+              {reopen.error && <Alert tone="danger">{errorMessage(reopen.error)}</Alert>}
+              {/* Pas encore signé : on retouche la même version. */}
+              <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+                <Button
+                  variant="secondary"
+                  loading={reopen.isPending}
+                  onClick={() => reopen.mutate(undefined, { onSuccess: () => goTo('draft') })}
+                >
+                  <PenSquare className="size-4" aria-hidden />
+                  {t('documents.actions.backToDraft')}
+                </Button>
+                <Button disabled title={t('documents.ready.signSoon')}>
+                  <PenLine className="size-4" aria-hidden />
+                  {t('documents.actions.sign')}
+                </Button>
+              </div>
+            </>
+          )}
         </>
       )}
 
-      {signed && (
-        <>
-          {state === 'toCorrect' && (
-            <Alert tone="warning" title={t('documents.correction.title')}>
-              {DEMO_CORRECTION_MESSAGE}
-            </Alert>
-          )}
-          {paper}
-          <SignatureReceipt />
-          {state === 'submitted' && (
-            <Alert tone="success" title={t('documents.submitted.title')}>
-              {t('documents.submitted.description')}
-            </Alert>
-          )}
-          {state === 'archived' && (
-            <Alert tone="success" title={t('documents.archived.title')}>
-              {t('documents.archived.description')}
-            </Alert>
-          )}
-          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-            {downloadButton}
-            {state === 'submitted' && (
-              <Button variant="secondary" onClick={() => setState('draft')}>
-                <FilePlus2 className="size-4" aria-hidden />
-                {t('documents.actions.newVersion')}
-              </Button>
-            )}
-            {state === 'toCorrect' && (
-              <Button onClick={() => setState('draft')}>
-                <FilePlus2 className="size-4" aria-hidden />
-                {t('documents.actions.startCorrection')}
-              </Button>
-            )}
-          </div>
-          {history}
-        </>
+      <VersionHistory
+        versions={document.versions.map((version) => ({
+          version: version.version,
+          detail: t('documents.history.detail', {
+            date: formatDate(version.createdAt),
+            template: document.template.title,
+            templateVersion: version.templateVersion,
+          }),
+          status: version.status,
+          downloadable: false,
+        }))}
+      />
+
+      {document.canDelete && (
+        <div className="flex justify-end">
+          <Button variant="ghost" size="sm" onClick={() => setDeleting(true)}>
+            <Trash2 className="size-4" aria-hidden />
+            {t('documents.delete.action')}
+          </Button>
+        </div>
       )}
+      {deleting && <DeleteDialog document={document} onClose={closeDeleting} />}
     </div>
+  );
+}
+
+function DeleteDialog({ document, onClose }: { document: DocumentDetail; onClose: () => void }) {
+  const navigate = useNavigate();
+  const remove = useDeleteDocument(document.id);
+
+  function confirm() {
+    remove.mutate(undefined, {
+      onSuccess: () => {
+        toast.success(t('documents.delete.done', { title: document.title }));
+        void navigate(ROUTES.documents, { replace: true });
+      },
+    });
+  }
+
+  return (
+    <Dialog
+      open
+      onClose={onClose}
+      title={t('documents.delete.title')}
+      description={t('documents.delete.description', { title: document.title })}
+      footer={
+        <>
+          <Button variant="secondary" onClick={onClose}>
+            {t('common.cancel')}
+          </Button>
+          <Button variant="danger" loading={remove.isPending} onClick={confirm}>
+            <Trash2 className="size-4" aria-hidden />
+            {t('documents.delete.confirm')}
+          </Button>
+        </>
+      }
+    >
+      {remove.error && <Alert tone="danger">{errorMessage(remove.error)}</Alert>}
+    </Dialog>
   );
 }

@@ -68,7 +68,14 @@ Le frontend en tire `fieldErrors = { "email": ["Ce champ est obligatoire."] }` :
 | `already_activated` | 409 | Invitation renvoyée à un compte déjà activé |
 | `link_expired` | 410 | Lien inconnu, expiré, remplacé ou déjà utilisé |
 | `too_many_attempts` | 429 | Limite atteinte ; en-tête `Retry-After` en secondes |
-| `mandate_not_found`, `template_not_found`, `logo_not_found`, `member_not_found`, `commission_not_found` | 404 | Élément inconnu ou d'une autre organisation |
+| `mandate_not_found`, `template_not_found`, `logo_not_found`, `member_not_found`, `commission_not_found`, `document_not_found` | 404 | Élément inconnu ou d'une autre organisation |
+| `report_exists` | 409 | Rapport mensuel déjà créé pour cette commission et ce mois |
+| `template_missing` | 409 | Aucun modèle actif pour ce type de document |
+| `no_active_mandate` | 409 | Aucun mandat actif |
+| `document_locked` | 409 | Texte validé (revenir au brouillon) ou version signée |
+| `draft_missing` | 409 | Brouillon pas encore rédigé |
+| `document_signed` | 409 | Suppression d'un document signé |
+| `document_in_use` | 409 | Suppression d'un DPJ sur lequel porte un rapport de projet |
 | `last_org_admin` | 409 | L'organisation garderait moins d'un SG actif (D3) |
 | `self_action` | 409 | Un SG tente de se désactiver ou de se supprimer |
 | `member_invited` | 409 | Désactivation d'un compte pas encore activé |
@@ -247,7 +254,7 @@ Enregistrer les commissions remplace toute la liste du mandat : une commission a
   "id": 7, "documentType": "DPJ", "version": 2, "title": "Fiche projet",
   "fileName": "fiche-projet.docx", "createdAt": "2026-12-26T10:00:00Z",
   "questions": [
-    { "section": "Idée du projet", "key": "idee", "label": "Quelle est l'idée ?", "answerType": "long_text", "required": true }
+    { "section": "Idée du projet", "key": "idee", "label": "Quelle est l'idée ?", "answerType": "long", "required": true }
   ]
 }
 ```
@@ -256,7 +263,7 @@ Enregistrer les commissions remplace toute la liste du mandat : une commission a
 - `questions` absent : celles de la version active, sinon les questions par défaut du type (décision D5).
 - La procuration (PRO) n'a jamais de questions ; les autres types en ont au moins une.
 - `key` : minuscules, chiffres et `_`, commence par une lettre, unique dans le modèle.
-- `answerType` : `short_text`, `long_text`, `number`, `amount`, `date`.
+- `answerType` : `short`, `long`, `number`, `date`.
 
 `OnboardingState` : `{ completed, step, hasActiveMandate, commissions, templates, members }`. `step` vaut `identite` sans mandat actif, `commissions` sans commission dans le mandat actif, sinon `modeles`. Terminer exige un mandat actif et au moins une commission ; modèles et membres peuvent attendre. `members` compte les comptes non désactivés autres que les SG.
 
@@ -303,6 +310,77 @@ Règles :
 - Désactiver un compte garde ses affectations : il les retrouve s'il est réactivé.
 - Seul un compte actif peut être nommé officier ou Directeur de projet. Un officier peut tenir plusieurs commissions. Les rôles changent dès la requête suivante (`GET /auth/me`).
 - Chaque changement est inscrit dans `audit_logs` : `member.invited`, `member.invitation_resent`, `member.disabled`, `member.enabled`, `member.deleted`, `member.org_admin_granted`, `member.org_admin_revoked`, `assignment.officer_set`, `assignment.project_lead_added`, `assignment.project_lead_removed`.
+
+### Documents : du contexte au brouillon validé (lot 5)
+
+Un compte ne voit et ne modifie que **ses** documents : celui d'un autre membre répond **404** `document_not_found`, même pour le SG (il lira les versions soumises au lot 6). Le Super Admin : **403**.
+
+| Route | Corps envoyé | Succès | Erreurs propres à la route |
+| --- | --- | --- | --- |
+| `GET /documents?type=&search=` | | 200 `DocumentSummary[]`, le plus récemment modifié en premier ; `search` cherche chaque mot dans le titre | |
+| `GET /documents/projects` | | 200 `{ id, title }[]` : DPJ du compte, à choisir pour un RPJ | |
+| `GET /documents/templates` | | 200 `{ documentType, version, title }[]` : modèles actifs, tout membre | |
+| `POST /documents` | voir « Contexte » | 201 `DocumentDetail`, version 1 en `draft` | 403 `forbidden` (rôle) ; 409 `onboarding_incomplete`, `no_active_mandate`, `template_missing`, `report_exists` ; 422 sur le champ concerné |
+| `GET /documents/{id}` | | 200 `DocumentDetail` | |
+| `PUT /documents/{id}/answers` | `{ answers: [{ key, value }] }` | 200 `DocumentDetail` ; seules les réponses envoyées changent, une valeur vide ou `null` efface la réponse | 409 `document_locked` ; 422 sur `answers.{i}.key` ou `answers.{i}.value` |
+| `POST /documents/{id}/draft` | | 200 `DocumentDetail` avec ses `sections` | 409 `document_locked` |
+| `PUT /documents/{id}/sections` | `{ sections: [{ position, body }] }` | 200 `DocumentDetail` | 409 `document_locked`, `draft_missing` ; 422 sur `sections.{i}.position` ou `.body` |
+| `POST /documents/{id}/validate` | | 200 `DocumentDetail` en `ready` | 409 `document_locked`, `draft_missing` |
+| `POST /documents/{id}/reopen` | | 200 `DocumentDetail` en `draft` ; sans effet s'il y est déjà | 409 `document_locked` (version signée) |
+| `DELETE /documents/{id}` | | 204, suppression réelle (versions, réponses, texte) | 409 `document_signed`, `document_in_use` (un RPJ porte sur ce DPJ) |
+
+**Contexte** (`POST /documents`) :
+
+| Type | Rôle | Champs | Titre |
+| --- | --- | --- | --- |
+| `DPJ` | Directeur de projet | `title` (obligatoire, 200), `plannedDate` et `commissionId` (du mandat actif) facultatifs | `title` |
+| `RMC` | Officier | `commissionId` (une de ses commissions), `periodMonth` « 2026-11 », pas un mois futur | « Commission · novembre 2026 » |
+| `RPJ` | Directeur de projet | `projectId` (un de ses DPJ), `periodLabel` facultatif (100) | « Bilan · titre du DPJ » |
+
+- `PRO` est refusé (422 sur `documentType`) : la procuration n'est jamais enregistrée.
+- Un seul rapport mensuel par commission et par mois (**409** `report_exists`, avec le mois dans le message).
+- Le document est rattaché au mandat actif et au **modèle actif du type, figé** : une nouvelle version du modèle ne change pas les documents existants.
+
+**Réponses** : contrôlées selon le type de la question.
+
+| `answerType` | Règle |
+| --- | --- |
+| `short` | une ligne, 500 caractères au plus |
+| `long` | 10 000 caractères au plus |
+| `number` | nombre, espaces acceptés (« 150 000 »), virgule ou point décimal |
+| `date` | date ISO `AAAA-MM-JJ` |
+
+**Rédaction du brouillon** (décision D6, sans IA) : une partie par rubrique (`section` des questions), dans l'ordre des questions, titrée « I. Rubrique », « II. … ». Le corps reprend les réponses, une par ligne.
+- Réponse obligatoire manquante : « [à compléter : libellé de la question] ».
+- Réponse facultative vide : omise. Une rubrique sans aucune réponse facultative reste vide.
+- Dates écrites en toutes lettres (« 1 mars 2027 »).
+
+**Corrections de l'auteur** : les titres sont verrouillés (un `title` envoyé est ignoré), seul `body` change. Rédiger à nouveau après avoir changé des réponses réécrit seulement les parties que l'auteur n'a pas corrigées : `edited: true` marque celles qui sont gardées.
+
+**Statuts** : `draft` (questionnaire, puis texte rédigé) → `validate` → `ready` (texte figé : ni réponses, ni texte, ni rédaction, **409** `document_locked`) → `reopen` → `draft`. La signature arrive au lot 6.
+
+`DocumentSummary` : `{ id, type, title, version, status, reference, updatedAt }`. `status` vaut `draft`, `ready`, `submitted`, `to_correct` ou `archived` (le frontend écrit `toCorrect`).
+
+`DocumentDetail` (`src/features/documents/types.ts`) :
+
+```json
+{
+  "id": 1, "type": "DPJ", "title": "Jardins ouverts", "status": "draft", "version": 1, "reference": null,
+  "createdAt": "2026-12-26T10:00:00Z", "updatedAt": "2026-12-26T10:05:00Z",
+  "mandate": { "id": 2, "name": "2026" }, "commission": { "id": 5, "name": "Formation" }, "project": null,
+  "plannedDate": "2027-03-01", "periodMonth": null, "periodLabel": null,
+  "template": { "id": 3, "documentType": "DPJ", "version": 1, "title": "Fiche projet" },
+  "questions": [
+    { "key": "idee", "section": "Présentation", "label": "Quelle est l'idée du projet ?", "answerType": "long", "required": true, "value": "Un jardin partagé." }
+  ],
+  "sections": [{ "position": 0, "title": "I. Présentation", "body": "Un jardin partagé.", "edited": false }],
+  "draftValidatedAt": null,
+  "versions": [{ "version": 1, "status": "draft", "templateVersion": 1, "createdAt": "2026-12-26T10:00:00Z", "draftValidatedAt": null }],
+  "canDelete": true
+}
+```
+
+Journal : `document.created`, `document.draft_validated`, `document.reopened`, `document.deleted`.
 
 ### Envoi de fichiers
 

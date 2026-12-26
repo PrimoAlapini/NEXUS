@@ -1,0 +1,142 @@
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { apiClient } from '@/shared/api';
+import type { Commission, DocumentStatus, DocumentType } from '@/shared/domain';
+import type { ActiveTemplate, DocumentDetail, DocumentSummary, NewDocumentInput } from './types';
+
+/* Appels des documents (côté auteur). Les clés commencent par « documents ». */
+
+const keys = {
+  list: (type: DocumentType | '', search: string) => ['documents', 'list', type, search],
+  detail: (id: number) => ['documents', 'detail', id],
+  projects: ['documents', 'projects'],
+  templates: ['documents', 'templates'],
+  commissions: (mandateId: number) => ['documents', 'commissions', mandateId],
+} as const;
+
+/** L'API écrit `to_correct` ; l'interface, `toCorrect`. */
+const toStatus = (status: string): DocumentStatus =>
+  status === 'to_correct' ? 'toCorrect' : (status as DocumentStatus);
+
+function adapt<T extends { status: string }>(item: T): T & { status: DocumentStatus } {
+  return { ...item, status: toStatus(item.status) };
+}
+
+function adaptDetail(detail: DocumentDetail): DocumentDetail {
+  return {
+    ...adapt(detail),
+    versions: detail.versions.map((version) => adapt(version)),
+  };
+}
+
+export const useDocuments = (type: DocumentType | '' = '', search = '') =>
+  useQuery({
+    queryKey: keys.list(type, search),
+    queryFn: async () => {
+      const params = { ...(type && { type }), ...(search && { search }) };
+      const { data } = await apiClient.get<DocumentSummary[]>('/documents', { params });
+      return data.map(adapt);
+    },
+    placeholderData: keepPreviousData,
+  });
+
+export const useDocument = (id: number) =>
+  useQuery({
+    queryKey: keys.detail(id),
+    queryFn: async () =>
+      adaptDetail((await apiClient.get<DocumentDetail>(`/documents/${id}`)).data),
+  });
+
+export const useProjects = (enabled: boolean) =>
+  useQuery({
+    queryKey: keys.projects,
+    queryFn: async () =>
+      (await apiClient.get<{ id: number; title: string }[]>('/documents/projects')).data,
+    enabled,
+  });
+
+export const useActiveTemplates = () =>
+  useQuery({
+    queryKey: keys.templates,
+    queryFn: async () => (await apiClient.get<ActiveTemplate[]>('/documents/templates')).data,
+  });
+
+/** Commissions du mandat actif, proposées pour un document de projet. */
+export const useMandateCommissions = (mandateId: number | undefined) =>
+  useQuery({
+    queryKey: keys.commissions(mandateId ?? 0),
+    queryFn: async () =>
+      (await apiClient.get<Commission[]>(`/mandates/${mandateId}/commissions`)).data,
+    enabled: mandateId !== undefined,
+  });
+
+/** Chaque changement renvoie le document : on le pose dans le cache et la liste est relue. */
+function useDocumentChange<T>(id: number, request: (input: T) => Promise<DocumentDetail>) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: T) => adaptDetail(await request(input)),
+    onSuccess: (detail) => {
+      queryClient.setQueryData(keys.detail(id), detail);
+      void queryClient.invalidateQueries({ queryKey: ['documents', 'list'] });
+    },
+  });
+}
+
+export function useCreateDocument() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: NewDocumentInput) =>
+      adaptDetail((await apiClient.post<DocumentDetail>('/documents', input)).data),
+    onSuccess: (detail) => {
+      queryClient.setQueryData(keys.detail(detail.id), detail);
+      void queryClient.invalidateQueries({ queryKey: ['documents', 'list'] });
+      void queryClient.invalidateQueries({ queryKey: keys.projects });
+    },
+  });
+}
+
+export const useSaveAnswers = (id: number) =>
+  useDocumentChange(
+    id,
+    async (answers: { key: string; value: string | null }[]) =>
+      (await apiClient.put<DocumentDetail>(`/documents/${id}/answers`, { answers })).data,
+  );
+
+export const useWriteDraft = (id: number) =>
+  useDocumentChange(
+    id,
+    async () => (await apiClient.post<DocumentDetail>(`/documents/${id}/draft`)).data,
+  );
+
+export const useSaveSections = (id: number) =>
+  useDocumentChange(
+    id,
+    async (sections: { position: number; body: string }[]) =>
+      (await apiClient.put<DocumentDetail>(`/documents/${id}/sections`, { sections })).data,
+  );
+
+export const useValidateDraft = (id: number) =>
+  useDocumentChange(
+    id,
+    async () => (await apiClient.post<DocumentDetail>(`/documents/${id}/validate`)).data,
+  );
+
+export const useReopenDraft = (id: number) =>
+  useDocumentChange(
+    id,
+    async () => (await apiClient.post<DocumentDetail>(`/documents/${id}/reopen`)).data,
+  );
+
+export function useDeleteDocument(id: number) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => apiClient.delete(`/documents/${id}`),
+    // La page du document est quittée aussitôt : il disparaît des listes, qui sont relues.
+    onSuccess: () => {
+      queryClient.setQueriesData<DocumentSummary[]>({ queryKey: ['documents', 'list'] }, (list) =>
+        list?.filter((document) => document.id !== id),
+      );
+      void queryClient.invalidateQueries({ queryKey: ['documents', 'list'] });
+      void queryClient.invalidateQueries({ queryKey: keys.projects });
+    },
+  });
+}

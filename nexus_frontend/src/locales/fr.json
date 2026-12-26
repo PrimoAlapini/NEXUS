@@ -285,7 +285,10 @@
       "templateHint": "La mise en page du document final vient de ce modèle, configuré par le secrétariat. Un nouveau modèle ne modifie pas les documents déjà créés.",
       "notFoundTitle": "Type de document inconnu",
       "notFoundDescription": "Ce type de document n'existe pas dans votre organisation.",
-      "lockedTitle": "Type de document non disponible"
+      "lockedTitle": "Type de document non disponible",
+      "noProject": "Aucun document de projet : créez d'abord le DPJ du projet concerné.",
+      "templateMissingTitle": "Aucun modèle Word",
+      "templateMissing": "Le secrétariat n'a pas encore importé de modèle pour ce type de document. Prévenez-le : le document pourra être créé ensuite."
     },
     "proxy": {
       "title": "Créer une procuration",
@@ -306,13 +309,19 @@
       "backToList": "Mes documents",
       "eyebrow": "{type} · Version {version}",
       "notFoundTitle": "Document introuvable",
-      "notFoundDescription": "Ce document n'existe pas ou ne vous appartient pas."
+      "notFoundDescription": "Ce document n'existe pas ou ne vous appartient pas.",
+      "project": "Projet : {title}",
+      "plannedDate": "prévu le {date}",
+      "mandate": "Mandat {name}"
     },
     "questionnaire": {
       "title": "Répondre au questionnaire",
       "hint": "Les informations non renseignées restent visibles dans le texte. Elles ne sont pas inventées.",
       "saveLater": "Enregistrer et reprendre plus tard",
-      "submit": "Rédiger le brouillon"
+      "submit": "Rédiger le brouillon",
+      "saved": "Réponses enregistrées. Vous pourrez reprendre plus tard.",
+      "redraft": "Mettre à jour le brouillon",
+      "redraftNotice": "Le brouillon existe déjà. Les parties que vous avez corrigées dans le texte seront gardées ; les autres seront rédigées à nouveau avec ces réponses."
     },
     "draft": {
       "plan": "Plan du document",
@@ -326,7 +335,11 @@
       "confirmTitle": "Figer ce texte ?",
       "confirmDescription": "Le texte validé sera repris à l'identique lors de la génération du Word.",
       "confirmMentions": "Ces {count} mention(s) « à compléter » resteront dans le Word si vous confirmez.",
-      "confirm": "Confirmer le texte"
+      "confirm": "Confirmer le texte",
+      "saving": "Enregistrement…",
+      "saveFailed": "Non enregistré",
+      "unsaved": "Modifications en cours",
+      "editAnswers": "Modifier les réponses"
     },
     "preview": {
       "title": "Aperçu avant signature",
@@ -370,7 +383,20 @@
     },
     "history": {
       "title": "Historique des versions",
-      "version": "Version {version}"
+      "version": "Version {version}",
+      "detail": "Créée le {date} · {template} v{templateVersion}"
+    },
+    "ready": {
+      "title": "Texte validé",
+      "description": "Le texte est figé : il sera repris tel quel dans le Word. Revenez au brouillon pour le modifier tant que vous ne l’avez pas signé.",
+      "signSoon": "La signature sera disponible prochainement."
+    },
+    "delete": {
+      "action": "Supprimer ce brouillon",
+      "title": "Supprimer ce document ?",
+      "description": "« {title} » et ses réponses seront supprimés définitivement.",
+      "confirm": "Supprimer",
+      "done": "« {title} » est supprimé."
     }
   },
   "home": {

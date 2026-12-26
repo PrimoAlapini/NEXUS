@@ -2,7 +2,8 @@ import { FileText } from 'lucide-react';
 import { Fragment } from 'react';
 import { t } from '@/locales';
 import { cn } from '@/shared/lib/cn';
-import { TO_COMPLETE_PATTERN, type DocumentSection, type SignatureInfo } from '../demo';
+import type { SignatureInfo } from '../demo';
+import { TO_COMPLETE_PATTERN, type DocumentSection } from '../types';
 import { SignatureBlock } from './SignatureBlock';
 
 interface DocumentPaperProps {

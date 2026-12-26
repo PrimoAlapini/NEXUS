@@ -124,6 +124,9 @@ class DocumentSection(IdMixin, TimestampMixin, Base):
     position: Mapped[int] = mapped_column(SmallInteger)
     title: Mapped[str] = mapped_column(String(150))
     body: Mapped[str] = mapped_column(Text, server_default="")
+    # Texte rédigé par NEXUS à partir des réponses. Si `body` en diffère, l'auteur l'a corrigé :
+    # une nouvelle rédaction ne le réécrit pas.
+    generated_body: Mapped[str | None] = mapped_column(Text)
 
 
 class Signature(IdMixin, TimestampMixin, Base):

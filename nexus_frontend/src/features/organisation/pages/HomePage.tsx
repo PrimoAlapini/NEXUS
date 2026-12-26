@@ -1,54 +1,29 @@
 import { ArrowRight, Building2, FileStack, Inbox, Layers, Rocket } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { DEMO_DOCUMENTS } from '@/features/documents';
+import { useActiveTemplates, useDocuments } from '@/features/documents';
 import { t } from '@/locales';
 import { ROUTES } from '@/shared/config/routes';
 import { useCurrentOrganisation, useCurrentUser } from '@/shared/session';
-import { canCreateDocument, isOrgAdmin } from '@/shared/domain';
-import { useDemoState } from '@/shared/hooks/useDemoState';
+import { isOrgAdmin } from '@/shared/domain';
 import { Alert } from '@/shared/ui/Alert';
-import { DemoStateBar } from '@/shared/ui/DemoStateBar';
 import { buttonClasses } from '@/shared/ui/styles';
 import { HomeHero } from '../components/HomeHero';
 import { QuickActions } from '../components/QuickActions';
 import { RecentDocuments } from '../components/RecentDocuments';
-import { DEMO_TEMPLATE_COUNT, DEMO_TO_VALIDATE_COUNT, RECENT_LIMIT } from '../demo';
-
-// `setup` : l'onboarding n'est pas terminé (organisations.onboarding_completed_at est null).
-const STATES = ['withData', 'empty', 'setup'] as const;
+import { DEMO_TO_VALIDATE_COUNT, RECENT_LIMIT } from '../demo';
 
 /** Accueil de l'organisation (maquettes 03 et 04), adapté aux rôles du profil. */
 export function HomePage() {
   const user = useCurrentUser();
   const organisation = useCurrentOrganisation();
-  // Les documents sont encore de la démo ; l'état de la configuration, lui, est réel.
-  const [state, setState] = useDemoState(
-    STATES,
-    organisation.onboardingCompleted ? 'withData' : 'setup',
-  );
-
-  // Démo : on ne montre que les documents des types que le profil peut créer.
-  const documents =
-    state !== 'withData'
-      ? []
-      : DEMO_DOCUMENTS.filter((document) => canCreateDocument(user.roles, document.type)).slice(
-          0,
-          RECENT_LIMIT,
-        );
-  const draftCount = documents.filter((document) => document.status === 'draft').length;
+  const setup = !organisation.onboardingCompleted;
+  const mine = useDocuments();
+  const templates = useActiveTemplates();
+  const documents = (mine.data ?? []).slice(0, RECENT_LIMIT);
+  const draftCount = (mine.data ?? []).filter((document) => document.status === 'draft').length;
 
   return (
     <div className="space-y-8">
-      <DemoStateBar
-        value={state}
-        onChange={setState}
-        options={[
-          { value: 'withData', label: t('demo.state.withData') },
-          { value: 'empty', label: t('demo.state.empty') },
-          { value: 'setup', label: t('demo.state.setup') },
-        ]}
-      />
-
       <div className="space-y-4">
         <HomeHero
           firstName={user.firstName}
@@ -63,7 +38,7 @@ export function HomePage() {
           </li>
           <li className="flex items-center gap-2">
             <Layers className="size-4 text-primary-text" aria-hidden />
-            {t('home.templates', { count: DEMO_TEMPLATE_COUNT })}
+            {t('home.templates', { count: templates.data?.length ?? 0 })}
           </li>
           <li className="flex items-center gap-2">
             <FileStack className="size-4 text-primary-text" aria-hidden />
@@ -73,7 +48,7 @@ export function HomePage() {
       </div>
 
       {/* Onboarding non terminé : le SG le reprend, les autres attendent. */}
-      {state === 'setup' && isOrgAdmin(user.roles) && (
+      {setup && isOrgAdmin(user.roles) && (
         <section className="flex flex-col gap-4 rounded-2xl border border-primary/40 bg-primary-soft p-5 sm:flex-row sm:items-center">
           <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-primary/15 text-primary-text">
             <Rocket className="size-5" aria-hidden />
@@ -88,11 +63,11 @@ export function HomePage() {
           </Link>
         </section>
       )}
-      {state === 'setup' && !isOrgAdmin(user.roles) && (
+      {setup && !isOrgAdmin(user.roles) && (
         <Alert title={t('home.preparingTitle')}>{t('home.preparingHint')}</Alert>
       )}
 
-      {state !== 'setup' && isOrgAdmin(user.roles) && (
+      {!setup && isOrgAdmin(user.roles) && (
         <section className="flex flex-col gap-4 rounded-2xl border border-warning/40 bg-warning/10 p-5 sm:flex-row sm:items-center">
           <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-warning/15 text-warning">
             <Inbox className="size-5" aria-hidden />
@@ -110,8 +85,8 @@ export function HomePage() {
         </section>
       )}
 
-      {state !== 'setup' && <QuickActions roles={user.roles} />}
-      <RecentDocuments documents={documents} />
+      {!setup && <QuickActions roles={user.roles} />}
+      <RecentDocuments documents={documents} loading={mine.isPending} />
     </div>
   );
 }

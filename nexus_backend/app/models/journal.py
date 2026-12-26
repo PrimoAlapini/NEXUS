@@ -7,6 +7,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.models.audit import AuditLog
+from app.models.document import Document
 from app.models.organisation import Organisation
 from app.models.user import User
 
@@ -20,7 +21,7 @@ def log_action(
     *,
     actor: User | None = None,
     ip_address: str | None = None,
-    target: Organisation | User | None = None,
+    target: Organisation | User | Document | None = None,
     data: dict[str, Any] | None = None,
 ) -> None:
     """Ajoute une ligne au journal. Ne jamais y mettre de mot de passe ni de jeton.

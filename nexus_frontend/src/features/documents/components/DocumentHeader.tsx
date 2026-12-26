@@ -6,7 +6,7 @@ import type { DocumentStatus } from '@/shared/domain';
 import { formatDate } from '@/shared/lib/format';
 import { DocumentStatusBadge } from '@/shared/ui/DocumentStatusBadge';
 import { Eyebrow } from '@/shared/ui/Eyebrow';
-import type { DocumentSummary } from '../demo';
+import type { DocumentSummary } from '../types';
 
 interface DocumentHeaderProps {
   document: DocumentSummary;

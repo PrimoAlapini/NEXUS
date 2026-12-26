@@ -5,7 +5,7 @@ import { documentPath } from '@/shared/config/routes';
 import { formatDate } from '@/shared/lib/format';
 import { DocumentStatusBadge } from '@/shared/ui/DocumentStatusBadge';
 import { DOCUMENT_TYPE_ICONS } from '@/shared/ui/documentTypes';
-import type { DocumentSummary } from '../demo';
+import type { DocumentSummary } from '../types';
 
 const COLUMNS = 'md:grid-cols-[minmax(0,1fr)_12rem_9rem_1.5rem]';
 

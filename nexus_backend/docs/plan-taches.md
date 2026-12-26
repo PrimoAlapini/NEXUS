@@ -1,6 +1,6 @@
 # NEXUS : plan des tâches backend
 
-> Statut : **validé** le 17 décembre 2026. Lots 0 à 4 terminés ; prochain : lot 5.
+> Statut : **validé** le 17 décembre 2026. Lots 0 à 5 terminés ; prochain : lot 6.
 > Compte rendu de chaque lot : dossier `rapports/` à la racine du projet.
 > Références : [architecture-bdd.md](./architecture-bdd.md) (schéma), [contrat-api.md](./contrat-api.md) (contrat avec le frontend).
 
@@ -76,7 +76,7 @@ Chaque lot livre des routes testées **et** les écrans correspondants branchés
 - [x] Commissions d'un mandat : lister, enregistrer (ajout, nom, ordre, suppression), recopier celles d'un autre mandat ; doublons refusés sans tenir compte des majuscules
 - [x] Modèles Word : importer une version, vérifier `{{corps}}`, régler les questions
 - [x] `GET /onboarding` (étape en cours) et `POST /onboarding/complete` : exige l'identité, un mandat actif et au moins une commission ; modèles et membres peuvent attendre
-- [x] Bloquer la création de documents tant que l'onboarding n'est pas terminé (écrans ; l'API le refusera dans `POST /documents`, lot 5)
+- [x] Bloquer la création de documents tant que l'onboarding n'est pas terminé (écrans, et `POST /documents` depuis le lot 5)
 - [x] Frontend : `/app/demarrage` (étapes 1 à 5) et `/app/configuration`
 
 **Terminé quand** : un nouveau SG configure son espace et retrouve ses données après déconnexion.
@@ -93,14 +93,14 @@ Chaque lot livre des routes testées **et** les écrans correspondants branchés
 
 ### Lot 5 : documents, du contexte au brouillon validé
 
-- [ ] `GET /documents` (filtres : type, titre) et `GET /documents/{id}` avec l'historique des versions
-- [ ] `POST /documents` : contexte selon le type, droits selon le rôle, modèle actif figé ; un seul RMC par commission et par mois
-- [ ] Enregistrer les réponses, reprendre plus tard
-- [ ] Rédiger le brouillon ; réponse manquante → « [à compléter : …] »
-- [ ] Modifier le texte (titres verrouillés) sans jamais réécrire les corrections de l'auteur
-- [ ] Valider le brouillon, revenir au brouillon
-- [ ] Supprimer son propre brouillon jamais signé
-- [ ] Frontend : accueil, liste, démarrage, questionnaire, brouillon
+- [x] `GET /documents` (filtres : type, titre) et `GET /documents/{id}` avec l'historique des versions
+- [x] `POST /documents` : contexte selon le type, droits selon le rôle, modèle actif figé ; un seul RMC par commission et par mois
+- [x] Enregistrer les réponses, reprendre plus tard
+- [x] Rédiger le brouillon ; réponse manquante → « [à compléter : …] »
+- [x] Modifier le texte (titres verrouillés) sans jamais réécrire les corrections de l'auteur
+- [x] Valider le brouillon, revenir au brouillon
+- [x] Supprimer son propre brouillon jamais signé
+- [x] Frontend : accueil, liste, démarrage, questionnaire, brouillon
 
 **Terminé quand** : un DPJ passe de `draft` à `ready`.
 

@@ -13,6 +13,7 @@ import { EmptyState } from '@/shared/ui/EmptyState';
 import { Eyebrow } from '@/shared/ui/Eyebrow';
 import { PageHeader } from '@/shared/ui/PageHeader';
 import { buttonClasses } from '@/shared/ui/styles';
+import { useActiveTemplates } from '../api';
 import { ContextForm } from '../components/ContextForm';
 import { OnboardingGate } from '../components/OnboardingGate';
 import { ProxyForm } from '../components/ProxyForm';
@@ -36,6 +37,11 @@ function StartDocument() {
   const user = useCurrentUser();
   const type = parseType(useParams().type);
   const organisationName = useCurrentOrganisation().name;
+  const templates = useActiveTemplates();
+  // undefined : chargement ; null : pas de modèle actif pour ce type.
+  const template = templates.data
+    ? (templates.data.find((item) => item.documentType === type) ?? null)
+    : undefined;
 
   const backLink = (
     <Link to={ROUTES.newDocument} className={buttonClasses({ variant: 'secondary', size: 'sm' })}>
@@ -82,9 +88,11 @@ function StartDocument() {
           <ContextForm
             type={type}
             organisationName={organisationName}
-            commissions={user.commissions}
+            mandateId={user.mandate?.id}
+            officerCommissions={user.commissions}
+            disabled={template === null}
           />
-          <TemplateCard type={type} organisationName={organisationName} />
+          <TemplateCard template={template} />
         </div>
       )}
     </div>

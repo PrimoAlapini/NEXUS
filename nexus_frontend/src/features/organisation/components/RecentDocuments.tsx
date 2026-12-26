@@ -6,7 +6,13 @@ import { ROUTES } from '@/shared/config/routes';
 import { EmptyState } from '@/shared/ui/EmptyState';
 
 /** Derniers documents de l'utilisateur (maquette 03), ou état vide (maquette 04). */
-export function RecentDocuments({ documents }: { documents: DocumentSummary[] }) {
+export function RecentDocuments({
+  documents,
+  loading = false,
+}: {
+  documents: DocumentSummary[];
+  loading?: boolean;
+}) {
   return (
     <section className="space-y-4">
       <div className="flex items-end justify-between gap-4">
@@ -20,7 +26,7 @@ export function RecentDocuments({ documents }: { documents: DocumentSummary[] })
         </Link>
       </div>
 
-      {documents.length === 0 ? (
+      {loading ? null : documents.length === 0 ? (
         <EmptyState title={t('home.emptyTitle')} description={t('home.emptyDescription')} />
       ) : (
         <DocumentTable documents={documents} />

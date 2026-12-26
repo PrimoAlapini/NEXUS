@@ -4,6 +4,7 @@ from fastapi import APIRouter
 
 from app.controllers import (
     auth_controller,
+    document_controller,
     health_controller,
     mandate_controller,
     member_controller,
@@ -20,3 +21,4 @@ api_router.include_router(organisation_controller.router)
 api_router.include_router(mandate_controller.router)
 api_router.include_router(template_controller.router)
 api_router.include_router(member_controller.router)
+api_router.include_router(document_controller.router)

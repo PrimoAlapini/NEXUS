@@ -1,32 +1,82 @@
-import { AlertTriangle, ArrowRight, Check, FileText, Lock } from 'lucide-react';
-import { useLayoutEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { AlertTriangle, ArrowRight, Check, FileText, Loader2, Lock, PenLine } from 'lucide-react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { t } from '@/locales';
-import { ROUTES } from '@/shared/config/routes';
+import { errorMessage } from '@/shared/api';
+import { Alert } from '@/shared/ui/Alert';
 import { Badge } from '@/shared/ui/Badge';
 import { Button } from '@/shared/ui/Button';
 import { Card } from '@/shared/ui/Card';
 import { Dialog } from '@/shared/ui/Dialog';
-import { buttonClasses } from '@/shared/ui/styles';
-import { countToComplete, DEMO_SECTIONS, type DocumentSection } from '../demo';
+import { useSaveSections, useValidateDraft } from '../api';
+import { countToComplete, type DocumentDetail } from '../types';
+
+/** Délai sans frappe avant l'enregistrement automatique. */
+const SAVE_DELAY = 800;
+
+interface DraftStepProps {
+  document: DocumentDetail;
+  /** Revenir au questionnaire : les parties corrigées seront gardées. */
+  onEditAnswers: () => void;
+}
 
 /**
  * Relecture du brouillon (maquette 12, note « Update pour la maquette » §3).
  * Un seul texte brut, lu de haut en bas : titres I, II, III verrouillés, texte librement modifiable.
- * Pas de mise en forme : la mise en page Word est appliquée par le code après validation.
- * « Valider le brouillon » ouvre la confirmation (maquette 13).
+ * Chaque correction s'enregistre seule. « Valider le brouillon » ouvre la confirmation (maquette 13).
  */
-export function DraftStep({ onConfirm }: { onConfirm: () => void }) {
+export function DraftStep({ document, onEditAnswers }: DraftStepProps) {
+  const [bodies, setBodies] = useState<Record<number, string>>(() =>
+    Object.fromEntries(document.sections.map((section) => [section.position, section.body])),
+  );
+  const [dirty, setDirty] = useState<ReadonlySet<number>>(new Set());
   const [confirming, setConfirming] = useState(false);
-  // Démo : le texte vit dans la page. Plus tard, enregistré automatiquement côté serveur.
-  const [sections, setSections] = useState<DocumentSection[]>(DEMO_SECTIONS);
-  const mentions = countToComplete(sections);
+  const save = useSaveSections(document.id);
+  const validate = useValidateDraft(document.id);
+  const mentions = countToComplete(Object.values(bodies));
 
-  function updateText(index: number, text: string) {
-    setSections((current) =>
-      current.map((section, i) => (i === index ? { ...section, text } : section)),
-    );
+  const flush = useCallback(async () => {
+    if (dirty.size === 0) return;
+    const sent = [...dirty];
+    setDirty(new Set());
+    try {
+      await save.mutateAsync(sent.map((position) => ({ position, body: bodies[position] ?? '' })));
+    } catch (error) {
+      // Rien n'est perdu : les parties repartiront au prochain enregistrement.
+      setDirty((current) => new Set([...current, ...sent]));
+      throw error;
+    }
+  }, [bodies, dirty, save]);
+
+  // Enregistrement automatique après une pause dans la frappe.
+  useEffect(() => {
+    if (dirty.size === 0 || save.isPending) return;
+    const timer = window.setTimeout(() => void flush().catch(() => undefined), SAVE_DELAY);
+    return () => window.clearTimeout(timer);
+  }, [dirty, flush, save.isPending]);
+
+  function updateText(position: number, text: string) {
+    setBodies((current) => ({ ...current, [position]: text }));
+    setDirty((current) => new Set(current).add(position));
   }
+
+  async function openConfirmation() {
+    try {
+      await flush();
+      setConfirming(true);
+    } catch {
+      // L'erreur d'enregistrement est déjà affichée.
+    }
+  }
+
+  const closeConfirmation = useCallback(() => setConfirming(false), []);
+
+  const status = save.isPending
+    ? { tone: 'neutral' as const, icon: Loader2, label: t('documents.draft.saving') }
+    : save.isError && dirty.size > 0
+      ? { tone: 'danger' as const, icon: AlertTriangle, label: t('documents.draft.saveFailed') }
+      : dirty.size > 0
+        ? { tone: 'neutral' as const, icon: PenLine, label: t('documents.draft.unsaved') }
+        : { tone: 'success' as const, icon: Check, label: t('documents.draft.saved') };
 
   return (
     <div className="grid items-start gap-4 lg:grid-cols-[15rem_minmax(0,1fr)]">
@@ -42,10 +92,10 @@ export function DraftStep({ onConfirm }: { onConfirm: () => void }) {
           </div>
         </div>
         <ol className="space-y-1.5">
-          {sections.map((section, index) => (
-            <li key={section.title}>
+          {document.sections.map((section) => (
+            <li key={section.position}>
               <a
-                href={`#draft-section-${index}`}
+                href={`#draft-section-${section.position}`}
                 className="flex items-center gap-2 rounded-lg bg-surface-raised px-3 py-2 text-sm text-foreground transition hover:bg-primary-soft"
               >
                 <Lock className="size-3 shrink-0 text-muted" aria-hidden />
@@ -54,6 +104,9 @@ export function DraftStep({ onConfirm }: { onConfirm: () => void }) {
             </li>
           ))}
         </ol>
+        <Button variant="secondary" size="sm" fullWidth onClick={onEditAnswers}>
+          {t('documents.draft.editAnswers')}
+        </Button>
       </Card>
 
       {/* Le brouillon : un seul document continu */}
@@ -63,9 +116,12 @@ export function DraftStep({ onConfirm }: { onConfirm: () => void }) {
             <h2 className="text-2xl font-semibold">{t('documents.draft.title')}</h2>
             <p className="text-sm text-muted">{t('documents.draft.hint')}</p>
           </div>
-          <Badge tone="success" className="self-start">
-            <Check className="size-3" aria-hidden />
-            {t('documents.draft.saved')}
+          <Badge tone={status.tone} className="self-start" aria-live="polite">
+            <status.icon
+              className={status.icon === Loader2 ? 'size-3 animate-spin' : 'size-3'}
+              aria-hidden
+            />
+            {status.label}
           </Badge>
         </div>
 
@@ -79,35 +135,34 @@ export function DraftStep({ onConfirm }: { onConfirm: () => void }) {
           </p>
         )}
 
+        {save.isError && dirty.size > 0 && <Alert tone="danger">{errorMessage(save.error)}</Alert>}
+
         <article className="rounded-xl border border-border bg-input px-4 py-5 text-foreground md:px-8 md:py-7">
-          {sections.map((section, index) => (
+          {document.sections.map((section) => (
             <section
-              key={section.title}
-              id={`draft-section-${index}`}
+              key={section.position}
+              id={`draft-section-${section.position}`}
               className="scroll-mt-24 not-first:mt-6"
             >
               {/* Titre verrouillé : il sert à replacer la partie dans le modèle Word. */}
               <h3
-                id={`draft-title-${index}`}
+                id={`draft-title-${section.position}`}
                 className="flex items-center gap-2 font-sans text-base font-bold tracking-wide uppercase select-none"
               >
                 {section.title}
                 <Lock className="size-3 text-muted" aria-label={t('documents.draft.lockedTitle')} />
               </h3>
               <DraftText
-                value={section.text}
-                onChange={(text) => updateText(index, text)}
-                labelledBy={`draft-title-${index}`}
+                value={bodies[section.position] ?? ''}
+                onChange={(text) => updateText(section.position, text)}
+                labelledBy={`draft-title-${section.position}`}
               />
             </section>
           ))}
         </article>
 
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-          <Link to={ROUTES.documents} className={buttonClasses({ variant: 'secondary' })}>
-            {t('documents.questionnaire.saveLater')}
-          </Link>
-          <Button onClick={() => setConfirming(true)}>
+          <Button onClick={() => void openConfirmation()} loading={save.isPending && !confirming}>
             {t('documents.draft.submit')}
             <ArrowRight className="size-4" aria-hidden />
           </Button>
@@ -116,24 +171,32 @@ export function DraftStep({ onConfirm }: { onConfirm: () => void }) {
 
       <Dialog
         open={confirming}
-        onClose={() => setConfirming(false)}
+        onClose={closeConfirmation}
         title={t('documents.draft.confirmTitle')}
         description={t('documents.draft.confirmDescription')}
         footer={
           <>
-            <Button variant="secondary" onClick={() => setConfirming(false)}>
+            <Button variant="secondary" onClick={closeConfirmation}>
               {t('common.cancel')}
             </Button>
-            <Button onClick={onConfirm}>{t('documents.draft.confirm')}</Button>
+            <Button
+              loading={validate.isPending}
+              onClick={() => validate.mutate(undefined, { onSuccess: closeConfirmation })}
+            >
+              {t('documents.draft.confirm')}
+            </Button>
           </>
         }
       >
-        {mentions > 0 && (
-          <p className="flex items-center gap-2 rounded-xl border border-warning/40 bg-warning/10 px-4 py-3 text-sm text-warning">
-            <AlertTriangle className="size-4 shrink-0" aria-hidden />
-            {t('documents.draft.confirmMentions', { count: mentions })}
-          </p>
-        )}
+        <div className="space-y-3">
+          {mentions > 0 && (
+            <p className="flex items-center gap-2 rounded-xl border border-warning/40 bg-warning/10 px-4 py-3 text-sm text-warning">
+              <AlertTriangle className="size-4 shrink-0" aria-hidden />
+              {t('documents.draft.confirmMentions', { count: mentions })}
+            </p>
+          )}
+          {validate.error && <Alert tone="danger">{errorMessage(validate.error)}</Alert>}
+        </div>
       </Dialog>
     </div>
   );
@@ -172,6 +235,7 @@ function DraftText({
       ref={ref}
       rows={1}
       value={value}
+      maxLength={20000}
       onChange={(event) => onChange(event.target.value)}
       aria-labelledby={labelledBy}
       spellCheck

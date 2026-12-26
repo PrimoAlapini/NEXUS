@@ -171,7 +171,7 @@ Cycle : `draft` → `ready` → `submitted` → `archived` **ou** `to_correct` (
 
 **`document_answers`** : `version_id` (cascade), `question_id`, `value` ; unique `(version_id, question_id)`.
 
-**`document_sections`** : `version_id` (cascade), `position` (unique par version), `title` (verrouillé), `body`.
+**`document_sections`** : `version_id` (cascade), `position` (unique par version), `title` (verrouillé), `body`, `generated_body` (texte rédigé par NEXUS ; si `body` en diffère, l'auteur l'a corrigé et une nouvelle rédaction ne le réécrit pas, migration `a3c5e7d9f1b2`).
 
 **`signatures`** (une par version, immuable, `ON DELETE RESTRICT`)
 
