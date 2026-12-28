@@ -1,6 +1,6 @@
 // Fonctionnalité « documents » : du choix du type au document signé (côté auteur).
 // Tout passe par l'API : liste, création, questionnaire et brouillon (lot 5), signature,
-// versions et Word signé (lot 6). Seule la procuration (lot 7) garde des données de démo.
+// versions et Word signé (lot 6), procuration générée par l'API (lot 7).
 export {
   signatureImageUrl,
   toStatus,

@@ -68,26 +68,6 @@
     "archive": "Version archivée",
     "onboarding": "Configuration de départ"
   },
-  "demo": {
-    "states": "Aperçu",
-    "state": {
-      "input": "Saisie",
-      "found": "Reconnu",
-      "fileMatch": "Fichier conforme",
-      "fileMismatch": "Fichier modifié",
-      "replaced": "Remplacée",
-      "notFound": "Introuvable",
-      "withData": "Avec documents",
-      "empty": "Aucun document",
-      "setup": "Configuration à terminer",
-      "questionnaire": "Questionnaire",
-      "draft": "Brouillon",
-      "ready": "Prêt à signer",
-      "submitted": "Soumis",
-      "toCorrect": "À corriger",
-      "archived": "Archivé"
-    }
-  },
   "auth": {
     "eyebrow": "Espace NEXUS",
     "email": "Adresse e-mail",
@@ -153,7 +133,7 @@
     "description": "Saisissez le code de vérification imprimé sur le document signé. NEXUS indique s'il correspond à une version signée.",
     "codeCard": "Code de vérification",
     "codeLabel": "Code de vérification",
-    "codeHint": "8 caractères, sans O ni I. Exemple : 7KQ2-M9XA",
+    "codeHint": "8 caractères, sans 0, O, 1 ni I. Exemple : 7KQ2-M9XA",
     "submit": "Vérifier",
     "found": "Document reconnu",
     "replaced": "Version remplacée",
@@ -176,7 +156,11 @@
     "fileMatch": "L'empreinte correspond : ce fichier est identique au Word signé.",
     "fileMismatch": "L'empreinte ne correspond pas : ce fichier est différent du Word signé.",
     "notFoundTitle": "Aucun document trouvé",
-    "notFoundDescription": "Ce code ne correspond à aucune version signée dans NEXUS. Vérifiez la saisie et réessayez."
+    "notFoundDescription": "Ce code ne correspond à aucune version signée dans NEXUS. Vérifiez la saisie et réessayez.",
+    "codeFormat": "Un code compte 8 lettres ou chiffres, par exemple 7KQ2-M9XA.",
+    "latestVersion": "La dernière version signée est la version {version}.",
+    "fileChoose": "Choisir un fichier .docx",
+    "fileUnavailable": "Votre navigateur ne permet pas de calculer l'empreinte sur cette page."
   },
   "theme": {
     "label": "Apparence",
@@ -303,7 +287,11 @@
       "download": "Télécharger le Word",
       "downloaded": "Votre procuration est prête : le fichier Word a été téléchargé.",
       "summaryTitle": "Aperçu des informations",
-      "summaryHint": "Les informations sont reportées dans le modèle Word de votre organisation. Aucun document n'est enregistré dans NEXUS."
+      "summaryHint": "Les informations sont reportées dans le modèle Word de votre organisation. Aucun document n'est enregistré dans NEXUS.",
+      "chooseBeneficiary": "Choisir un membre",
+      "noMember": "Aucun autre membre actif dans votre organisation.",
+      "noTemplateTitle": "Aucun modèle de procuration",
+      "noTemplate": "Le secrétariat doit d'abord importer le modèle Word de la procuration."
     },
     "page": {
       "backToList": "Mes documents",

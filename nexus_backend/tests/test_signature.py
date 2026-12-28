@@ -18,7 +18,7 @@ from app.core import storage
 from app.core.errors import ApiException
 from app.models import AuditLog, Document, ReferenceCounter, Review, Signature, StoredFile
 from app.models.mandate import ProjectLeadAssignment
-from app.models.word import Section, SignedContent, WordError, png_size, render
+from app.models.word import Section, SignaturePart, WordContent, WordError, png_size, render
 from tests.test_auth import messages, user
 from tests.test_configuration import docx
 from tests.test_documents import commission_id, lina, new_dpj, sg, templates, yanis  # noqa: F401
@@ -73,14 +73,16 @@ def maya(new_client):
 # ── Génération du Word ──
 
 
-def content(**changes) -> SignedContent:
+def content(**changes) -> WordContent:
     values = dict(
         title="Jardins & potagers", organisation="JCI Cotonou Etoile", mandate="2026", commission="Formation",
         version=2, sections=[Section("I. Présentation", "Un jardin.\nOuvert à tous."), Section("II. Budget", "250")],
-        reference="JCICE-DPJ-2026-2026-001", code="ABCD-EFGH", date="28 décembre 2026",
-        signer="Lina Moreau", role="Directeur de projet", image=png(),
+        signature=SignaturePart(
+            reference="JCICE-DPJ-2026-2026-001", code="ABCD-EFGH", date="28 décembre 2026",
+            signer="Lina Moreau", role="Directeur de projet", image=png(),
+        ),
     )
-    return SignedContent(**(values | changes))
+    return WordContent(**(values | changes))
 
 
 def test_render_word():

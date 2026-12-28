@@ -1,55 +1,42 @@
 import { FileSearch, ScanLine, SearchX, ShieldAlert, ShieldCheck, Upload } from 'lucide-react';
-import type { FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { t, type LocaleKey } from '@/locales';
-import { useDemoState } from '@/shared/hooks/useDemoState';
+import { errorMessage, toApiError } from '@/shared/api';
 import { cn } from '@/shared/lib/cn';
+import { formatDate } from '@/shared/lib/format';
 import { Alert } from '@/shared/ui/Alert';
 import { Badge } from '@/shared/ui/Badge';
 import { Button } from '@/shared/ui/Button';
 import { Card } from '@/shared/ui/Card';
-import { DemoStateBar } from '@/shared/ui/DemoStateBar';
 import { Field } from '@/shared/ui/Field';
 import { Input } from '@/shared/ui/Input';
+import { Spinner } from '@/shared/ui/Spinner';
+import { fileSha256, normaliseCode, useVerification, type Verification } from '../api';
 
-const STATES = ['input', 'found', 'fileMatch', 'fileMismatch', 'replaced', 'notFound'] as const;
-type State = (typeof STATES)[number];
-
-/** Données de démo : viendront de l'API (VER-02 du document 03). Jamais le contenu du document. */
-const DEMO_RESULT: { labelKey: LocaleKey; value: string; mono?: boolean }[] = [
-  { labelKey: 'verification.fields.organisation', value: 'Atelier Sillage' },
-  { labelKey: 'verification.fields.type', value: 'Document de projet' },
-  { labelKey: 'verification.fields.reference', value: 'SILLAGE-DPJ-2026-2026-014', mono: true },
-  { labelKey: 'verification.fields.signatory', value: 'Lina Moreau' },
-  { labelKey: 'verification.fields.role', value: 'Directrice de projet' },
-  { labelKey: 'verification.fields.signedAt', value: '18 novembre 2026' },
-  { labelKey: 'verification.fields.version', value: 'v1' },
-  {
-    labelKey: 'verification.fields.fingerprint',
-    value: '835ebf4a861d8253e6f809846ef741559cb5d6520c977e3f75eebf21ba6eac40',
-    mono: true,
-  },
-];
-
-const DEMO_CODE = '7KQ2-M9XA';
-
-/** Vérification publique d'un document par son code (maquette 26, 27, 28). */
+/** Vérification publique d'un document par son code (maquettes 26, 27, 28). `?code=` la lance. */
 export function VerificationPage() {
-  const [state, setState] = useDemoState(STATES, 'input');
-  const hasResult = state !== 'input' && state !== 'notFound';
+  const [params, setParams] = useSearchParams();
+  const submitted = normaliseCode(params.get('code') ?? '');
+  const [input, setInput] = useState(submitted ?? params.get('code') ?? '');
+  const [formatError, setFormatError] = useState(false);
+  const query = useVerification(submitted);
 
   function handleSubmit(event: FormEvent) {
     event.preventDefault();
-    setState('found'); // Démo : tout code est « reconnu ».
+    const code = normaliseCode(input);
+    setFormatError(code === null);
+    if (code) {
+      setInput(code);
+      setParams({ code }, { replace: true });
+    }
   }
+
+  const error = query.error ? toApiError(query.error) : null;
+  const notFound = error?.kind === 'notFound';
 
   return (
     <div className="space-y-6">
-      <DemoStateBar
-        value={state}
-        onChange={setState}
-        options={STATES.map((value) => ({ value, label: t(`demo.state.${value}`) }))}
-      />
-
       <header className="space-y-2">
         <p className="text-xs font-bold tracking-[0.2em] text-primary-text uppercase">
           {t('verification.eyebrow')}
@@ -67,7 +54,11 @@ export function VerificationPage() {
           <h2 className="text-2xl font-semibold">{t('verification.codeCard')}</h2>
         </div>
         <form onSubmit={handleSubmit} noValidate>
-          <Field label={t('verification.codeLabel')} hint={t('verification.codeHint')}>
+          <Field
+            label={t('verification.codeLabel')}
+            hint={t('verification.codeHint')}
+            error={formatError ? t('verification.codeFormat') : undefined}
+          >
             {(control) => (
               <div className="flex flex-col gap-3 sm:flex-row">
                 <Input
@@ -75,11 +66,18 @@ export function VerificationPage() {
                   autoComplete="off"
                   spellCheck={false}
                   maxLength={9}
-                  defaultValue={state === 'input' ? '' : DEMO_CODE}
+                  value={input}
+                  onChange={(event) => setInput(event.target.value)}
                   className="font-mono tracking-[0.25em] uppercase"
                   {...control}
                 />
-                <Button type="submit" size="lg" className="shrink-0">
+                <Button
+                  type="submit"
+                  size="lg"
+                  className="shrink-0"
+                  loading={query.isFetching}
+                  disabled={!input.trim()}
+                >
                   {t('verification.submit')}
                 </Button>
               </div>
@@ -88,9 +86,15 @@ export function VerificationPage() {
         </form>
       </Card>
 
-      {hasResult && <ResultCard state={state} onFileSelected={() => setState('fileMatch')} />}
+      {query.isPending && submitted && (
+        <div className="grid place-items-center py-6">
+          <Spinner />
+        </div>
+      )}
 
-      {state === 'notFound' && (
+      {query.data && <ResultCard key={query.data.code} result={query.data} />}
+
+      {notFound && (
         <Card className="flex flex-col gap-4 sm:flex-row sm:items-start">
           <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-danger/10 text-danger">
             <SearchX className="size-5" aria-hidden />
@@ -101,13 +105,41 @@ export function VerificationPage() {
           </div>
         </Card>
       )}
+      {error && !notFound && <Alert tone="danger">{errorMessage(query.error)}</Alert>}
     </div>
   );
 }
 
+type FileCheck = { name: string; match: boolean } | { name: string; failed: true } | null;
+
 /** Résultat d'un code reconnu (27) ou d'une version remplacée (28), avec comparaison du fichier. */
-function ResultCard({ state, onFileSelected }: { state: State; onFileSelected: () => void }) {
-  const replaced = state === 'replaced';
+function ResultCard({ result }: { result: Verification }) {
+  const { replaced } = result;
+  const [file, setFile] = useState<FileCheck>(null);
+
+  async function compare(selected: File | undefined) {
+    if (!selected) return;
+    try {
+      setFile({ name: selected.name, match: (await fileSha256(selected)) === result.sha256 });
+    } catch {
+      // crypto.subtle n'existe que sur une page sécurisée (HTTPS ou localhost).
+      setFile({ name: selected.name, failed: true });
+    }
+  }
+
+  const rows: { labelKey: LocaleKey; value: string; mono?: boolean }[] = [
+    { labelKey: 'verification.fields.organisation', value: result.organisation },
+    {
+      labelKey: 'verification.fields.type',
+      value: t(`documents.types.${result.documentType}.name`),
+    },
+    { labelKey: 'verification.fields.reference', value: result.reference, mono: true },
+    { labelKey: 'verification.fields.signatory', value: result.signerName },
+    { labelKey: 'verification.fields.role', value: result.signerRole },
+    { labelKey: 'verification.fields.signedAt', value: formatDate(result.signedAt) },
+    { labelKey: 'verification.fields.version', value: `v${result.version}` },
+    { labelKey: 'verification.fields.fingerprint', value: result.sha256, mono: true },
+  ];
 
   return (
     <Card className="space-y-6">
@@ -126,7 +158,7 @@ function ResultCard({ state, onFileSelected }: { state: State; onFileSelected: (
         </span>
         <div className="min-w-0 space-y-1">
           <p className="font-mono text-xs font-bold tracking-[0.15em] text-primary-text">
-            {DEMO_CODE}
+            {result.code}
           </p>
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="text-2xl font-semibold">
@@ -139,20 +171,27 @@ function ResultCard({ state, onFileSelected }: { state: State; onFileSelected: (
         </div>
       </div>
 
-      {replaced && <Alert tone="warning">{t('verification.replacedNotice')}</Alert>}
+      {replaced && (
+        <Alert tone="warning">
+          {t('verification.replacedNotice')}{' '}
+          {t('verification.latestVersion', { version: result.latestVersion })}
+        </Alert>
+      )}
 
       <dl className="divide-y divide-border border-y border-border">
-        {DEMO_RESULT.map(({ labelKey, value, mono }) => (
+        {rows.map(({ labelKey, value, mono }) => (
           <div key={labelKey} className="grid gap-1 py-3 sm:grid-cols-[12rem_1fr] sm:gap-4">
             <dt className="text-sm text-muted">{t(labelKey)}</dt>
-            <dd className={cn('font-semibold', mono && 'font-mono text-sm break-all')}>{value}</dd>
+            <dd className={cn('min-w-0 font-semibold', mono && 'font-mono text-sm break-all')}>
+              {value}
+            </dd>
           </div>
         ))}
       </dl>
 
       <Alert tone="info">{t('verification.scope')}</Alert>
 
-      {/* Comparaison d'un fichier Word (VER-03) */}
+      {/* Comparaison d'un fichier Word (VER-03) : l'empreinte est calculée ici. */}
       <div className="space-y-3">
         <div className="space-y-1">
           <h3 className="flex items-center gap-2 text-base font-semibold">
@@ -162,21 +201,25 @@ function ResultCard({ state, onFileSelected }: { state: State; onFileSelected: (
           <p className="text-sm text-muted">{t('verification.fileHint')}</p>
         </div>
         <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-dashed border-border bg-input px-4 py-4 text-sm transition hover:border-primary">
-          <Upload className="size-4 text-muted" aria-hidden />
-          <span className="font-semibold">
-            {state === 'fileMatch' || state === 'fileMismatch'
-              ? 'Jardins-ouverts-v1.docx'
-              : '.docx'}
+          <Upload className="size-4 shrink-0 text-muted" aria-hidden />
+          <span className="min-w-0 truncate font-semibold">
+            {file?.name ?? t('verification.fileChoose')}
           </span>
           <input
             type="file"
             accept=".docx"
             className="sr-only"
-            onChange={(event) => event.target.files?.length && onFileSelected()}
+            onChange={(event) => void compare(event.target.files?.[0])}
           />
         </label>
-        {state === 'fileMatch' && <Alert tone="success">{t('verification.fileMatch')}</Alert>}
-        {state === 'fileMismatch' && <Alert tone="danger">{t('verification.fileMismatch')}</Alert>}
+        {file && 'match' in file && (
+          <Alert tone={file.match ? 'success' : 'danger'}>
+            {t(file.match ? 'verification.fileMatch' : 'verification.fileMismatch')}
+          </Alert>
+        )}
+        {file && 'failed' in file && (
+          <Alert tone="danger">{t('verification.fileUnavailable')}</Alert>
+        )}
       </div>
     </Card>
   );

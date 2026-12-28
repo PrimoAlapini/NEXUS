@@ -52,5 +52,9 @@ export const reviewPath = (id: number | string) => `${ROUTES.toValidate}/${id}`;
 export const archivePath = (id: number | string, version?: number) =>
   `${ROUTES.archives}/${id}${version ? `?version=${version}` : ''}`;
 
+/** Vérification publique d'un code, lancée dès l'ouverture (maquettes 27 et 28). */
+export const verificationPath = (code: string) =>
+  `${ROUTES.verification}?code=${encodeURIComponent(code)}`;
+
 /** Signature d'un document (maquette 15). */
 export const signDocumentPath = (id: number | string) => `${ROUTES.documents}/${id}/signer`;

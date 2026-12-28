@@ -1,4 +1,6 @@
-"""Génération du Word signé à partir du modèle de l'organisation (lot 6), sans dépendance ajoutée.
+"""Génération des Word à partir des modèles de l'organisation, sans dépendance ajoutée.
+
+Document signé (lot 6) ou procuration (lot 7, sans signature dans NEXUS : elle se signe à la main).
 
 Le modèle est un .docx qui contient au moins `{{corps}}`. Balises reconnues, dans le corps du
 document, les en-têtes et les pieds de page :
@@ -10,8 +12,9 @@ document, les en-têtes et les pieds de page :
 | `{{reference}}`, `{{code}}`, `{{date}}`, `{{signataire}}`, `{{fonction}}` | la signature |
 | `{{signature}}` | le bloc de signature (texte et tracé), dans le corps du document seulement |
 
-Sans `{{signature}}`, le bloc est ajouté juste après le texte. Une balise inconnue reste telle
-quelle. Word découpe souvent une balise en plusieurs morceaux : le paragraphe qui en contient une
+Sans `{{signature}}`, le bloc est ajouté juste après le texte ; sans signature (procuration), la
+balise est retirée. `extra` ajoute des balises propres au document (celles de la procuration).
+Une balise inconnue reste telle quelle. Word découpe souvent une balise en plusieurs morceaux : le paragraphe qui en contient une
 est réécrit d'un seul tenant, avec la mise en forme de son premier morceau.
 """
 
@@ -20,7 +23,7 @@ import io
 import re
 import struct
 import zipfile
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from app.core.config import settings
 
@@ -53,13 +56,7 @@ class Section:
 
 
 @dataclass(frozen=True)
-class SignedContent:
-    title: str
-    organisation: str
-    mandate: str
-    commission: str
-    version: int
-    sections: list[Section]
+class SignaturePart:
     reference: str
     code: str
     # Date de la signature en toutes lettres : « 28 décembre 2026 ».
@@ -70,6 +67,20 @@ class SignedContent:
     image: bytes
 
 
+@dataclass(frozen=True)
+class WordContent:
+    title: str
+    organisation: str
+    mandate: str
+    commission: str
+    version: int | None
+    # Une partie sans titre n'a que son texte.
+    sections: list[Section]
+    signature: SignaturePart | None = None
+    # Balises supplémentaires : { "mandant": "Lina Moreau", … }.
+    extra: dict[str, str] = field(default_factory=dict)
+
+
 def png_size(content: bytes) -> tuple[int, int] | None:
     """Largeur et hauteur d'une image PNG, ou None si ce n'en est pas une."""
     if len(content) < 24 or content[:8] != b"\x89PNG\r\n\x1a\n" or content[12:16] != b"IHDR":
@@ -78,8 +89,8 @@ def png_size(content: bytes) -> tuple[int, int] | None:
     return (width, height) if width and height else None
 
 
-def render(template: bytes, content: SignedContent) -> bytes:
-    """Le Word signé, prêt à être déposé."""
+def render(template: bytes, content: WordContent) -> bytes:
+    """Le Word rempli, prêt à être déposé ou téléchargé."""
     try:
         source = zipfile.ZipFile(io.BytesIO(template))
         names = source.namelist()
@@ -95,11 +106,12 @@ def render(template: bytes, content: SignedContent) -> bytes:
         if re.fullmatch(r"word/(header|footer)\d*\.xml", name):
             replaced[name] = _fill_text(_read(source, name), values | {"signature": ""})
 
-    rels_name = "word/_rels/document.xml.rels"
-    rels = _read(source, rels_name) if rels_name in names else f'<Relationships xmlns="{_RELS_NS}"></Relationships>'
-    replaced[rels_name] = _add_image_relation(rels)
-    types = _read(source, "[Content_Types].xml") if "[Content_Types].xml" in names else ""
-    replaced["[Content_Types].xml"] = _add_png_type(types)
+    if content.signature is not None:  # le tracé est une image du paquet Word
+        rels_name = "word/_rels/document.xml.rels"
+        rels = _read(source, rels_name) if rels_name in names else f'<Relationships xmlns="{_RELS_NS}"></Relationships>'
+        replaced[rels_name] = _add_image_relation(rels)
+        types = _read(source, "[Content_Types].xml") if "[Content_Types].xml" in names else ""
+        replaced["[Content_Types].xml"] = _add_png_type(types)
 
     output = io.BytesIO()
     with zipfile.ZipFile(output, "w", zipfile.ZIP_DEFLATED) as target:
@@ -110,7 +122,8 @@ def render(template: bytes, content: SignedContent) -> bytes:
             target.writestr(info, data, compress_type=zipfile.ZIP_DEFLATED)
         for name, data in replaced.items():  # fichiers absents du modèle
             target.writestr(name, data.encode("utf-8"))
-        target.writestr(f"word/{_IMAGE_PATH}", content.image)
+        if content.signature is not None:
+            target.writestr(f"word/{_IMAGE_PATH}", content.signature.image)
     return output.getvalue()
 
 
@@ -122,18 +135,19 @@ def _read(archive: zipfile.ZipFile, name: str) -> str:
     return data.decode("utf-8", errors="replace")
 
 
-def _values(content: SignedContent) -> dict[str, str]:
-    return {
+def _values(content: WordContent) -> dict[str, str]:
+    signature = content.signature
+    return content.extra | {
         "titre": content.title,
         "organisation": content.organisation,
         "mandat": content.mandate,
         "commission": content.commission,
-        "version": str(content.version),
-        "reference": content.reference,
-        "code": content.code,
-        "date": content.date,
-        "signataire": content.signer,
-        "fonction": content.role,
+        "version": str(content.version) if content.version else "",
+        "reference": signature.reference if signature else "",
+        "code": signature.code if signature else "",
+        "date": signature.date if signature else content.extra.get("date", ""),
+        "signataire": signature.signer if signature else "",
+        "fonction": signature.role if signature else "",
     }
 
 
@@ -194,7 +208,7 @@ def _fill_text(xml: str, values: dict[str, str]) -> str:
     return _PARAGRAPH.sub(fill, xml)
 
 
-def _fill_document(xml: str, content: SignedContent, values: dict[str, str]) -> str:
+def _fill_document(xml: str, content: WordContent, values: dict[str, str]) -> str:
     has_signature_tag = "{{signature}}" in _TAG.sub(
         lambda m: "{{" + m.group(1) + "}}", re.sub(r"<[^>]*>", "", xml)
     )
@@ -214,10 +228,11 @@ def _fill_document(xml: str, content: SignedContent, values: dict[str, str]) -> 
             if piece == "{{corps}}" and not body_done:
                 body_done = True
                 output.extend(_body(content.sections, opening, ppr, rpr))
-                if not has_signature_tag:
-                    output.extend(_signature_block(content, opening, ppr, rpr))
+                if not has_signature_tag and content.signature:
+                    output.extend(_signature_block(content.signature, opening, ppr, rpr))
             elif piece == "{{signature}}":
-                output.extend(_signature_block(content, opening, ppr, rpr))
+                if content.signature:
+                    output.extend(_signature_block(content.signature, opening, ppr, rpr))
             elif piece.strip():
                 output.append(f"{opening}{ppr}{_run(_replace_tags(piece, values), rpr)}</w:p>")
         return "".join(output)
@@ -228,18 +243,19 @@ def _fill_document(xml: str, content: SignedContent, values: dict[str, str]) -> 
 def _body(sections: list[Section], opening: str, ppr: str, rpr: str) -> list[str]:
     paragraphs: list[str] = []
     for section in sections:
-        keep = ppr.replace("<w:pPr>", "<w:pPr><w:keepNext/>", 1) if ppr else "<w:pPr><w:keepNext/></w:pPr>"
-        paragraphs.append(f"{opening}{keep}{_run(section.title, _bold(rpr))}</w:p>")
+        if section.title:
+            keep = ppr.replace("<w:pPr>", "<w:pPr><w:keepNext/>", 1) if ppr else "<w:pPr><w:keepNext/></w:pPr>"
+            paragraphs.append(f"{opening}{keep}{_run(section.title, _bold(rpr))}</w:p>")
         for line in section.body.split("\n"):
             paragraphs.append(f"{opening}{ppr}{_run(line, rpr)}</w:p>" if line else f"{opening}{ppr}</w:p>")
     return paragraphs
 
 
-def _signature_block(content: SignedContent, opening: str, ppr: str, rpr: str) -> list[str]:
+def _signature_block(content: SignaturePart, opening: str, ppr: str, rpr: str) -> list[str]:
     lines = [
         f"Signé par {content.signer}, {content.role}, le {content.date}.",
         f"Référence : {content.reference} · Code de vérification : {content.code}",
-        f"Vérification : {settings.frontend_url}/verification",
+        f"Vérification : {settings.frontend_url}/verification?code={content.code}",
     ]
     paragraphs = [f"{opening}{ppr}</w:p>"]
     paragraphs.extend(f"{opening}{ppr}{_run(line, rpr)}</w:p>" for line in lines)

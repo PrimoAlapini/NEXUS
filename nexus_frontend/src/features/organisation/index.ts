@@ -1,3 +1,3 @@
 // Fonctionnalité « organisation » : l'accueil de l'espace (et plus tard sa configuration).
-// Phase actuelle : pages seulement, avec des données de démo.
+// Les chiffres de l'accueil viennent de l'API.
 export { HomePage } from './pages/HomePage';

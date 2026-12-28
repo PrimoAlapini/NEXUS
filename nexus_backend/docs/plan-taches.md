@@ -1,6 +1,6 @@
 # NEXUS : plan des tâches backend
 
-> Statut : **validé** le 17 décembre 2026. Lots 0 à 6 terminés ; prochain : lot 7.
+> Statut : **validé** le 17 décembre 2026. Lots 0 à 7 terminés ; prochain : lot 8.
 > Compte rendu de chaque lot : dossier `rapports/` à la racine du projet.
 > Références : [architecture-bdd.md](./architecture-bdd.md) (schéma), [contrat-api.md](./contrat-api.md) (contrat avec le frontend).
 
@@ -120,10 +120,10 @@ Chaque lot livre des routes testées **et** les écrans correspondants branchés
 
 ### Lot 7 : procuration et vérification publique
 
-- [ ] `POST /proxies` : renvoie le Word, sans enregistrer de document
-- [ ] `GET /verification/{code}` sans connexion : jamais le contenu du document, signale une version remplacée, nombre d'appels limité
-- [ ] Vérification par fichier : comparer l'empreinte SHA-256, sans conserver le fichier
-- [ ] Frontend : procuration et `/verification`
+- [x] `POST /proxies` : renvoie le Word, sans enregistrer de document
+- [x] `GET /verification/{code}` sans connexion : jamais le contenu du document, signale une version remplacée, nombre d'appels limité
+- [x] Vérification par fichier : comparer l'empreinte SHA-256, sans conserver le fichier
+- [x] Frontend : procuration et `/verification`
 
 **Terminé quand** : le code d'un Word signé est reconnu, et un fichier modifié est signalé.
 
@@ -136,7 +136,7 @@ Chaque lot livre des routes testées **et** les écrans correspondants branchés
 - [ ] Journaux d'erreurs, sauvegardes de la base, cookies `Secure`
 - [ ] Vérifications automatiques à chaque pull request (tests, types, lint)
 - [ ] Hébergement et déploiement (à choisir)
-- [ ] Retirer les données et sélecteurs de démo du frontend
+- [ ] Retirer les données et sélecteurs de démo du frontend (fait au lot 7 : il n'en reste plus ; à revérifier avant la mise en ligne)
 
 ---
 

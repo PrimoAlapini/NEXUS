@@ -170,3 +170,29 @@ export function useDeleteDocument(id: number) {
     },
   });
 }
+
+export interface ProxyInput {
+  beneficiaryId: number;
+  meeting: string;
+  meetingDate: string;
+  place: string | null;
+  scope: string | null;
+}
+
+/** Procuration : l'API renvoie le Word, que le navigateur télécharge. Rien n'est enregistré. */
+export const useGenerateProxy = () =>
+  useMutation({
+    mutationFn: async (input: ProxyInput) => {
+      const response = await apiClient.post<Blob>('/proxies', input, { responseType: 'blob' });
+      const disposition = String(response.headers['content-disposition'] ?? '');
+      const name = /filename="([^"]+)"/.exec(disposition)?.[1] ?? 'procuration.docx';
+      const url = URL.createObjectURL(response.data);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = name;
+      link.click();
+      // Laisser au navigateur le temps de lancer le téléchargement.
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      return name;
+    },
+  });

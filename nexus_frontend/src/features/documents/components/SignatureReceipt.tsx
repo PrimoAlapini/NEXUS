@@ -1,7 +1,7 @@
 import { ArrowRight, ChevronDown } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { t } from '@/locales';
-import { ROUTES } from '@/shared/config/routes';
+import { verificationPath } from '@/shared/config/routes';
 import { formatDate } from '@/shared/lib/format';
 import type { SignatureInfo } from '../types';
 
@@ -15,7 +15,7 @@ export function SignatureReceipt({ signature }: { signature: SignatureInfo }) {
       label: t('documents.receipt.code'),
       value: (
         <Link
-          to={ROUTES.verification}
+          to={verificationPath(signature.verificationCode)}
           className="inline-flex items-center gap-1.5 font-mono font-semibold text-primary-text hover:underline"
         >
           {signature.verificationCode}

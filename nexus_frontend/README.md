@@ -63,7 +63,7 @@ Les composants et hooks importent depuis `@/shared/api` : `import { apiClient, A
 - Le compte connecté vient de `GET /api/auth/me`. `useCurrentUser()` et `useCurrentOrganisation()` le donnent dans les espaces connectés ; `useSession()` ailleurs (`null` si personne n'est connecté).
 - `app/layouts/RequireSession.tsx` protège `/app` et `/admin` : sans session, retour à la connexion, puis à la page demandée. Une réponse 401 ramène aussi à la connexion.
 - Formulaires : React Hook Form + Zod ; `applyApiError()` (`shared/lib/formErrors.ts`) place les erreurs 422 sous les champs, les autres en tête du formulaire.
-- Tous les écrans utilisent l'API, sauf la procuration et la vérification publique (lot 7), qui affichent encore des données de démo (`shared/demo`, `features/documents/demo.ts`). Voir `nexus_backend/docs/plan-taches.md`.
+- Tous les écrans utilisent l'API ; il ne reste aucune donnée de démo. La vérification publique (`/verification`) est accessible sans connexion et calcule l'empreinte du fichier dans le navigateur. Voir `nexus_backend/docs/plan-taches.md`.
 - La signature est tracée sur un `<canvas>` natif, sans bibliothèque : `features/signature/components/SignaturePad.tsx`.
 
 ## Environnement

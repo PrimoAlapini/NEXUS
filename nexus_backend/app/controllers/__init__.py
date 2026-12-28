@@ -10,6 +10,7 @@ from app.controllers import (
     member_controller,
     organisation_controller,
     platform_controller,
+    public_controller,
     review_controller,
     template_controller,
 )
@@ -24,3 +25,4 @@ api_router.include_router(template_controller.router)
 api_router.include_router(member_controller.router)
 api_router.include_router(document_controller.router)
 api_router.include_router(review_controller.router)
+api_router.include_router(public_controller.router)

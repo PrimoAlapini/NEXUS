@@ -23,6 +23,15 @@ export function setupInterceptors(client: AxiosInstance): void {
     (response) => response,
     async (error: unknown) => {
       if (axios.isAxiosError<{ code?: string }>(error) && error.config) {
+        // Requête de fichier (`responseType: 'blob'`) : l'erreur JSON arrive elle aussi en Blob.
+        const body: unknown = error.response?.data;
+        if (error.response && body instanceof Blob && body.type.includes('json')) {
+          try {
+            error.response.data = JSON.parse(await body.text()) as { code?: string };
+          } catch {
+            // Corps illisible : on garde le message générique.
+          }
+        }
         const config = error.config as RetriableConfig;
         const status = error.response?.status;
 

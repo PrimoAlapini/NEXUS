@@ -68,7 +68,7 @@ Le frontend en tire `fieldErrors = { "email": ["Ce champ est obligatoire."] }` :
 | `already_activated` | 409 | Invitation renvoyée à un compte déjà activé |
 | `link_expired` | 410 | Lien inconnu, expiré, remplacé ou déjà utilisé |
 | `too_many_attempts` | 429 | Limite atteinte ; en-tête `Retry-After` en secondes |
-| `mandate_not_found`, `template_not_found`, `logo_not_found`, `member_not_found`, `commission_not_found`, `document_not_found`, `file_not_found` | 404 | Élément inconnu, d'une autre organisation, ou que ce compte n'a pas le droit de lire |
+| `mandate_not_found`, `template_not_found`, `logo_not_found`, `member_not_found`, `commission_not_found`, `document_not_found`, `file_not_found`, `code_not_found` | 404 | Élément inconnu, d'une autre organisation, ou que ce compte n'a pas le droit de lire |
 | `report_exists` | 409 | Rapport mensuel déjà créé pour cette commission et ce mois |
 | `template_missing` | 409 | Aucun modèle actif pour ce type de document |
 | `no_active_mandate` | 409 | Aucun mandat actif |
@@ -474,6 +474,44 @@ Le Word signé est construit à partir du **modèle figé** de la version. Balis
 Sans `{{signature}}`, le bloc est ajouté juste après le texte. Une balise inconnue reste telle quelle. L'empreinte SHA-256 du fichier produit est enregistrée avec la signature (vérification par fichier au lot 7).
 
 Journal : `document.signed` (avec la référence et le code), `document.version_created`, `document.archived`, `document.correction_requested`.
+
+### Procuration et vérification publique (lot 7)
+
+#### Procuration (membre connecté)
+
+| Route | Corps envoyé | Succès | Erreurs propres à la route |
+| --- | --- | --- | --- |
+| `POST /proxies` | `{ beneficiaryId, meeting, meetingDate, place?, scope? }` | 200 le Word (`attachment`, nom `procuration-AAAA-MM-JJ.docx`, date de la réunion) | 409 `template_missing` (aucun modèle PRO actif), `onboarding_incomplete` ; 422 sur `beneficiaryId`, `meeting`, `meetingDate` ; 409 `template_invalid` |
+
+- **Rien n'est enregistré** comme document : ni référence, ni code, ni signature. Seul le journal garde `proxy.generated` (bénéficiaire, réunion, date). La procuration se signe à la main.
+- `beneficiaryId` : un membre **actif** de la même organisation, autre que soi (422 sinon). `meeting` : 150 caractères au plus ; si l'organisation a des types de réunion, il doit en être un (422). `meetingDate` : aujourd'hui ou plus tard (422). `place` : 150 caractères au plus. `scope` (« Étendue du pouvoir ») : 1 000 caractères au plus.
+- Le Word est construit à partir du modèle PRO actif, avec les mêmes règles que le Word signé (`{{corps}}` obligatoire). `{{corps}}` reçoit le texte de la procuration et les lignes « Bon pour pouvoir » / « Bon pour acceptation du pouvoir ». Balises propres : `{{mandant}}`, `{{mandataire}}`, `{{reunion}}`, `{{date_reunion}}`, `{{lieu}}`, `{{pouvoirs}}`, `{{date}}` (date du jour en toutes lettres). `{{version}}` et les balises de signature sont vides.
+- En cas d'erreur, la réponse reste du JSON `{ detail, code }` : le frontend, qui attend un fichier (`responseType: "blob"`), la relit avant d'en tirer l'`ApiError`.
+
+#### Vérification publique (sans connexion)
+
+| Route | Succès | Erreurs |
+| --- | --- | --- |
+| `GET /verification/{code}` | 200 `VerificationView` | 404 `code_not_found` ; 429 `too_many_attempts` |
+
+- Le code est accepté en minuscules, avec ou sans tiret, avec espaces (`abcd efgh` → `ABCD-EFGH`). Un code mal formé (pas 8 lettres ou chiffres) répond aussi 404 `code_not_found`, et compte dans la limite comme les autres.
+- **Limite** : 30 vérifications par adresse IP sur 15 minutes, puis 429 avec `Retry-After: 900`. Chaque appel est journalisé (`verification.checked`, `{ code, found }`), ce qui sert au décompte.
+- **Jamais le contenu** : ni titre, ni texte, ni auteur du document.
+
+```json
+{
+  "code": "7MDE-NCN7", "organisation": "JCI Cotonou Etoile", "documentType": "DPJ",
+  "reference": "JCICE-DPJ-2026-2026-001", "signerName": "Lina Moreau", "signerRole": "Directeur de projet",
+  "signedAt": "2026-12-28T10:00:00Z", "version": 1, "sha256": "835ebf4a…",
+  "replaced": true, "latestVersion": 2
+}
+```
+
+- `replaced` : une version **signée** plus récente du même document existe ; `latestVersion` est alors son numéro (sinon celui de la version vérifiée).
+- **Vérification par fichier** : le navigateur calcule l'empreinte SHA-256 du Word choisi par le visiteur (`crypto.subtle`) et la compare à `sha256`. Le fichier n'est jamais envoyé à l'API, donc jamais conservé.
+- Le Word signé porte le lien `{FRONTEND_URL}/verification?code=XXXX-XXXX` : la page lance la vérification dès l'ouverture.
+
+Journal : `proxy.generated`, `verification.checked`.
 
 ### Envoi de fichiers
 

@@ -24,7 +24,7 @@ from app.models.organisation import Organisation
 from app.models.reference import build_reference, next_reference_number
 from app.models.templates import DOCX_MIME
 from app.models.user import User
-from app.models.word import Section, SignedContent, WordError, png_size, render
+from app.models.word import Section, SignaturePart, WordContent, WordError, png_size, render
 
 # Tracé : une image PNG raisonnable (le frontend envoie le canevas, quelques dizaines de Ko).
 SIGNATURE_IMAGE_LIMIT = 300 * 1024
@@ -149,19 +149,21 @@ def sign_document(
     try:
         word = render(
             template,
-            SignedContent(
+            WordContent(
                 title=document.title,
                 organisation=organisation.name,
                 mandate=mandate.name,
                 commission=commission.name if commission else "",
                 version=version.version,
                 sections=[Section(s.title, s.body) for s in version.sections],
-                reference=document.reference,
-                code=code,
-                date=date_label(now),
-                signer=name,
-                role=role,
-                image=image,
+                signature=SignaturePart(
+                    reference=document.reference,
+                    code=code,
+                    date=date_label(now),
+                    signer=name,
+                    role=role,
+                    image=image,
+                ),
             ),
         )
     except WordError as error:
