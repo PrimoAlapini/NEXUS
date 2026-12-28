@@ -1,6 +1,7 @@
 import { ArrowRight, Building2, FileStack, Inbox, Layers, Rocket } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useActiveTemplates, useDocuments } from '@/features/documents';
+import { useSubmissions } from '@/features/supervision';
 import { t } from '@/locales';
 import { ROUTES } from '@/shared/config/routes';
 import { useCurrentOrganisation, useCurrentUser } from '@/shared/session';
@@ -10,7 +11,9 @@ import { buttonClasses } from '@/shared/ui/styles';
 import { HomeHero } from '../components/HomeHero';
 import { QuickActions } from '../components/QuickActions';
 import { RecentDocuments } from '../components/RecentDocuments';
-import { DEMO_TO_VALIDATE_COUNT, RECENT_LIMIT } from '../demo';
+
+/** Nombre de documents affichés dans « Documents récents ». */
+const RECENT_LIMIT = 4;
 
 /** Accueil de l'organisation (maquettes 03 et 04), adapté aux rôles du profil. */
 export function HomePage() {
@@ -21,6 +24,8 @@ export function HomePage() {
   const templates = useActiveTemplates();
   const documents = (mine.data ?? []).slice(0, RECENT_LIMIT);
   const draftCount = (mine.data ?? []).filter((document) => document.status === 'draft').length;
+  const secretariat = !setup && isOrgAdmin(user.roles);
+  const toValidate = useSubmissions(secretariat).data?.length ?? 0;
 
   return (
     <div className="space-y-8">
@@ -67,16 +72,20 @@ export function HomePage() {
         <Alert title={t('home.preparingTitle')}>{t('home.preparingHint')}</Alert>
       )}
 
-      {!setup && isOrgAdmin(user.roles) && (
+      {secretariat && (
         <section className="flex flex-col gap-4 rounded-2xl border border-warning/40 bg-warning/10 p-5 sm:flex-row sm:items-center">
           <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-warning/15 text-warning">
             <Inbox className="size-5" aria-hidden />
           </span>
           <div className="flex-1">
             <p className="font-semibold">
-              {t('home.toValidateTitle', { count: DEMO_TO_VALIDATE_COUNT })}
+              {toValidate === 0
+                ? t('home.toValidateNone')
+                : t('home.toValidateTitle', { count: toValidate })}
             </p>
-            <p className="text-sm text-muted">{t('home.toValidateHint')}</p>
+            <p className="text-sm text-muted">
+              {toValidate === 0 ? t('home.toValidateNoneHint') : t('home.toValidateHint')}
+            </p>
           </div>
           <Link to={ROUTES.toValidate} className={buttonClasses({ variant: 'secondary' })}>
             {t('home.toValidateAction')}

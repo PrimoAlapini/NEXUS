@@ -1,16 +1,16 @@
 import { Download, History } from 'lucide-react';
 import { t } from '@/locales';
 import type { DocumentStatus } from '@/shared/domain';
-import { Button } from '@/shared/ui/Button';
 import { Card } from '@/shared/ui/Card';
 import { DocumentStatusBadge } from '@/shared/ui/DocumentStatusBadge';
+import { buttonClasses } from '@/shared/ui/styles';
 
 export interface VersionEntry {
   version: number;
   detail: string;
   status: DocumentStatus;
-  /** Le Word n'existe qu'une fois la version signée. */
-  downloadable: boolean;
+  /** Word signé à télécharger : il n'existe qu'une fois la version signée. */
+  downloadUrl?: string;
 }
 
 /** Historique des versions d'un document (maquettes 14, 16, 21). */
@@ -37,11 +37,15 @@ export function VersionHistory({ versions }: { versions: VersionEntry[] }) {
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <DocumentStatusBadge status={entry.status} />
-              {entry.downloadable && (
-                <Button variant="secondary" size="sm">
+              {entry.downloadUrl && (
+                <a
+                  href={entry.downloadUrl}
+                  download
+                  className={buttonClasses({ variant: 'secondary', size: 'sm' })}
+                >
                   <Download className="size-4" aria-hidden />
                   {t('documents.actions.download', { version: entry.version })}
-                </Button>
+                </a>
               )}
             </div>
           </li>

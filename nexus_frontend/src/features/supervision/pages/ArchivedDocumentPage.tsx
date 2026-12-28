@@ -1,30 +1,34 @@
 import { ArrowLeft, Download, FileSearch } from 'lucide-react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import {
-  DEMO_RECEIPT,
   DocumentHeader,
   DocumentPaper,
   SignatureReceipt,
+  signatureImageUrl,
   VersionHistory,
+  versionFileUrl,
 } from '@/features/documents';
 import { t } from '@/locales';
+import { toApiError } from '@/shared/api';
 import { ROUTES } from '@/shared/config/routes';
-import { useCurrentOrganisation } from '@/shared/session';
 import { formatDate } from '@/shared/lib/format';
-import { Button } from '@/shared/ui/Button';
+import { useCurrentOrganisation } from '@/shared/session';
 import { EmptyState } from '@/shared/ui/EmptyState';
+import { LoadError } from '@/shared/ui/LoadError';
+import { Spinner } from '@/shared/ui/Spinner';
 import { buttonClasses } from '@/shared/ui/styles';
-import { DEMO_FINAL_SECTIONS, findDemoArchive } from '../demo';
+import { useArchive } from '../api';
+import type { SignedDocument } from '../types';
 
-/** Code de vérification des versions précédentes (démo). */
-const PREVIOUS_CODES = ['23LC-TE2T', '7KQP-M4XA', 'B9ZD-31RW'];
-
-/** Version archivée, en lecture seule (maquette 24). */
+/** Version archivée, en lecture seule (maquette 24). `?version=` : sinon la dernière archivée. */
 export function ArchivedDocumentPage() {
-  const document = findDemoArchive(useParams().id);
-  const organisationName = useCurrentOrganisation().name;
+  const id = Number(useParams().id);
+  const requested = Number(useSearchParams()[0].get('version'));
+  const version = Number.isInteger(requested) && requested > 0 ? requested : null;
+  const valid = Number.isInteger(id) && id > 0;
+  const query = useArchive(valid ? id : 0, version);
 
-  if (!document) {
+  if (!valid || (query.error && toApiError(query.error).kind === 'notFound')) {
     return (
       <EmptyState
         icon={FileSearch}
@@ -39,47 +43,79 @@ export function ArchivedDocumentPage() {
       />
     );
   }
+  if (query.data) return <ArchivedDocument document={query.data} />;
+  if (query.error) {
+    return (
+      <LoadError
+        error={query.error}
+        onRetry={() => void query.refetch()}
+        loading={query.isFetching}
+      />
+    );
+  }
+  return (
+    <div className="grid place-items-center py-16">
+      <Spinner />
+    </div>
+  );
+}
 
-  // Démo : la dernière version est archivée, les précédentes avaient été renvoyées en correction.
-  const versions = Array.from({ length: document.version }, (_, index) => {
-    const version = document.version - index;
-    const latest = index === 0;
-    return {
-      version,
-      detail: `${formatDate(document.updatedAt)} · ${
-        latest ? DEMO_RECEIPT.code : PREVIOUS_CODES[(index - 1) % PREVIOUS_CODES.length]
-      }`,
-      status: latest ? ('archived' as const) : ('toCorrect' as const),
-      downloadable: true,
-    };
-  });
+function ArchivedDocument({ document }: { document: SignedDocument }) {
+  const organisationName = useCurrentOrganisation().name;
 
   return (
     <div className="space-y-6">
       <DocumentHeader
         document={document}
-        status="archived"
+        status={document.status}
         organisationName={organisationName}
         back={{ to: ROUTES.archives, label: t('pages.archives') }}
       />
+      <p className="-mt-3 text-sm text-muted">
+        {t('supervision.archives.byline', {
+          name: document.author.name,
+          mandate: document.mandate.name,
+          reference: document.reference,
+        })}
+      </p>
 
       <div className="flex justify-end">
-        <Button variant="secondary">
+        <a
+          href={versionFileUrl(document.id, document.version)}
+          download
+          className={buttonClasses({ variant: 'secondary' })}
+        >
           <Download className="size-4" aria-hidden />
           {t('documents.actions.download', { version: document.version })}
-        </Button>
+        </a>
       </div>
 
-      <SignatureReceipt />
+      <SignatureReceipt signature={document.signature} />
 
       <DocumentPaper
         organisationName={organisationName}
         title={document.title}
-        sections={DEMO_FINAL_SECTIONS}
-        signature={DEMO_RECEIPT}
+        sections={document.sections.map((section) => ({
+          title: section.title,
+          text: section.body,
+        }))}
+        signature={{
+          info: document.signature,
+          imageUrl: signatureImageUrl(document.id, document.version),
+        }}
       />
 
-      <VersionHistory versions={versions} />
+      <VersionHistory
+        versions={[...document.versions].reverse().map((entry) => ({
+          version: entry.version,
+          detail: t('documents.history.signed', {
+            date: formatDate(entry.signedAt),
+            code: entry.verificationCode,
+          }),
+          status: entry.status,
+          downloadUrl: versionFileUrl(document.id, entry.version),
+        }))}
+      />
     </div>
   );
 }

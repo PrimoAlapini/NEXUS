@@ -2,7 +2,7 @@
 
 Ce que l'API garantit et ce que le client Axios du frontend (`nexus_frontend/src/shared/api`) en attend.
 
-> À jour au 17 décembre 2026 : socle, **authentification (lot 1)** et **Super Admin (lot 2)**. Chaque lot ajoute ses routes ici.
+> À jour au 28 décembre 2026 : lots 1 à 6 (authentification, Super Admin, configuration, membres, documents, **signature, validation et archives**). Chaque lot ajoute ses routes ici.
 > Version interactive, générée depuis le code : `http://localhost:8000/api/docs` (désactivée en production).
 
 ## 1. Règles communes
@@ -68,7 +68,7 @@ Le frontend en tire `fieldErrors = { "email": ["Ce champ est obligatoire."] }` :
 | `already_activated` | 409 | Invitation renvoyée à un compte déjà activé |
 | `link_expired` | 410 | Lien inconnu, expiré, remplacé ou déjà utilisé |
 | `too_many_attempts` | 429 | Limite atteinte ; en-tête `Retry-After` en secondes |
-| `mandate_not_found`, `template_not_found`, `logo_not_found`, `member_not_found`, `commission_not_found`, `document_not_found` | 404 | Élément inconnu ou d'une autre organisation |
+| `mandate_not_found`, `template_not_found`, `logo_not_found`, `member_not_found`, `commission_not_found`, `document_not_found`, `file_not_found` | 404 | Élément inconnu, d'une autre organisation, ou que ce compte n'a pas le droit de lire |
 | `report_exists` | 409 | Rapport mensuel déjà créé pour cette commission et ce mois |
 | `template_missing` | 409 | Aucun modèle actif pour ce type de document |
 | `no_active_mandate` | 409 | Aucun mandat actif |
@@ -76,12 +76,17 @@ Le frontend en tire `fieldErrors = { "email": ["Ce champ est obligatoire."] }` :
 | `draft_missing` | 409 | Brouillon pas encore rédigé |
 | `document_signed` | 409 | Suppression d'un document signé |
 | `document_in_use` | 409 | Suppression d'un DPJ sur lequel porte un rapport de projet |
+| `document_not_ready` | 409 | Signature d'un document dont le texte n'est pas validé |
+| `document_submitted` | 409 | Version suivante demandée alors que la version attend la décision du SG (D7) |
+| `document_not_signed` | 409 | Version suivante demandée sur une version jamais signée |
+| `already_reviewed` | 409 | Décision sur une version déjà archivée ou renvoyée |
 | `last_org_admin` | 409 | L'organisation garderait moins d'un SG actif (D3) |
 | `self_action` | 409 | Un SG tente de se désactiver ou de se supprimer |
 | `member_invited` | 409 | Désactivation d'un compte pas encore activé |
 | `commission_in_use` | 409 | Commission utilisée par un document : suppression refusée |
 | `onboarding_incomplete` | 409 | Il manque un mandat actif ou une commission |
 | `template_conflict` | 409 | Deux versions du même modèle envoyées en même temps |
+| `template_invalid` | 409 | À la signature : le modèle Word figé est illisible ou n'a plus `{{corps}}` |
 | `rule_violation` | 409 | Autre règle métier non respectée |
 | `file_too_large` | 413 | Fichier au-delà de la limite de la route |
 | `file_empty`, `file_type`, `template_invalid` | 422 | Fichier vide, type refusé, Word invalide ou sans `{{corps}}` |
@@ -313,7 +318,7 @@ Règles :
 
 ### Documents : du contexte au brouillon validé (lot 5)
 
-Un compte ne voit et ne modifie que **ses** documents : celui d'un autre membre répond **404** `document_not_found`, même pour le SG (il lira les versions soumises au lot 6). Le Super Admin : **403**.
+Un compte ne voit et ne modifie que **ses** documents : celui d'un autre membre répond **404** `document_not_found`, même pour le SG, qui lit les versions signées par `/submissions` (lot 6). Le Super Admin : **403**.
 
 | Route | Corps envoyé | Succès | Erreurs propres à la route |
 | --- | --- | --- | --- |
@@ -357,7 +362,7 @@ Un compte ne voit et ne modifie que **ses** documents : celui d'un autre membre 
 
 **Corrections de l'auteur** : les titres sont verrouillés (un `title` envoyé est ignoré), seul `body` change. Rédiger à nouveau après avoir changé des réponses réécrit seulement les parties que l'auteur n'a pas corrigées : `edited: true` marque celles qui sont gardées.
 
-**Statuts** : `draft` (questionnaire, puis texte rédigé) → `validate` → `ready` (texte figé : ni réponses, ni texte, ni rédaction, **409** `document_locked`) → `reopen` → `draft`. La signature arrive au lot 6.
+**Statuts** : `draft` (questionnaire, puis texte rédigé) → `validate` → `ready` (texte figé : ni réponses, ni texte, ni rédaction, **409** `document_locked`) → `reopen` → `draft`. La suite (signature, décision, version suivante) est décrite au lot 6.
 
 `DocumentSummary` : `{ id, type, title, version, status, reference, updatedAt }`. `status` vaut `draft`, `ready`, `submitted`, `to_correct` ou `archived` (le frontend écrit `toCorrect`).
 
@@ -381,6 +386,94 @@ Un compte ne voit et ne modifie que **ses** documents : celui d'un autre membre 
 ```
 
 Journal : `document.created`, `document.draft_validated`, `document.reopened`, `document.deleted`.
+
+### Signature, validation et archives (lot 6)
+
+Cycle d'une version : `ready` → **signature** → `submitted` → décision du SG → `archived` **ou** `to_correct`. Depuis `to_correct` ou `archived` (jamais `submitted`, décision D7), l'auteur crée la version suivante.
+
+#### Côté auteur
+
+| Route | Corps envoyé | Succès | Erreurs propres à la route |
+| --- | --- | --- | --- |
+| `POST /documents/{id}/sign` | `{ image, consent, message? }` | 200 `DocumentDetail` en `submitted`, avec `signature` | 409 `document_not_ready`, `document_locked` (déjà signée), `template_invalid` ; 403 `forbidden` (rôle perdu) ; 422 sur `image` ou `consent` ; 502 `storage_failed` |
+| `POST /documents/{id}/versions` | | 201 `DocumentDetail`, version n+1 en `draft` | 409 `document_submitted`, `document_not_signed` |
+| `GET /documents/{id}/versions/{n}/file` | | 200 le Word signé (`attachment`, nom `RÉFÉRENCE-vN.docx`) | 404 |
+| `GET /documents/{id}/versions/{n}/signature` | | 200 le tracé (PNG) | 404 |
+
+- `image` : le tracé, en « data URL » PNG (`data:image/png;base64,…`), 300 Ko au plus, 4 000 px de côté au plus. Le contenu est vérifié, pas seulement le préfixe.
+- `consent` : doit valoir `true` (422 « Cochez la case pour confirmer votre signature. »). `message` : 1 000 caractères au plus, « Message au secrétariat ».
+- **Fonction du signataire**, vérifiée au moment de signer : « Directeur de projet » pour un DPJ ou un RPJ (rôle exigé), « {libellé de l'officier} · {commission} » pour un RMC (il faut être encore officier de cette commission). Sinon **403**.
+- **Référence** : attribuée à la première signature (`ORG-TYPE-MANDAT-ANNÉE-NNN`), gardée par les versions suivantes. **Code de vérification** : `XXXX-XXXX` (lettres et chiffres sans 0, O, 1, I), nouveau à chaque version signée.
+- **Tout ou rien** : référence, code, Word généré, dépôt du tracé et du Word (accès protégé), signature et statut sont faits dans une seule transaction. Si une étape échoue, rien n'est enregistré, le numéro de référence n'est pas consommé et les fichiers déjà déposés sont retirés.
+- Deux signatures simultanées de la même version : le document est verrouillé, la seconde reçoit 409 `document_locked`.
+- Un e-mail prévient chaque SG actif, sauf le signataire lui-même.
+- **Version suivante** : elle garde le modèle figé, les réponses et le texte (corrections comprises) de la précédente, et la référence du document.
+
+**Droits de lecture** d'une version (Word, tracé, examen, archives) :
+
+| Compte | Versions lisibles |
+| --- | --- |
+| Auteur | toutes les siennes |
+| SG | toutes les versions signées de l'organisation (`submitted`, `to_correct`, `archived`) |
+| Tout membre | les versions `archived` |
+
+Une version qu'un compte ne peut pas lire répond **404**, comme si elle n'existait pas. Le Word se télécharge par un simple lien (`<a href download>`) : le navigateur envoie le cookie de session, aucune URL Cloudinary n'est jamais donnée au navigateur.
+
+`DocumentDetail` gagne :
+
+```json
+{
+  "signature": {
+    "signerName": "Lina Moreau", "signerRole": "Directeur de projet", "signedAt": "2026-12-28T10:00:00Z",
+    "reference": "JCICE-DPJ-2026-2026-001", "verificationCode": "7MDE-NCN7",
+    "sha256": "835ebf4a…", "message": "Budget complété."
+  },
+  "review": { "decision": "correction_requested", "reason": "Précisez le budget.", "decidedAt": "2026-12-28T11:00:00Z" },
+  "canCreateVersion": true,
+  "versions": [{ "version": 1, "status": "to_correct", "signedAt": "…", "verificationCode": "7MDE-NCN7", "review": { "…": "…" }, "…": "…" }]
+}
+```
+
+`signature` et `review` concernent la version en cours (`null` si elle n'est pas signée, ou pas encore décidée). `decision` vaut `archived` ou `correction_requested`.
+
+#### File « À valider » et décision (SG seulement)
+
+| Route | Corps envoyé | Succès | Erreurs propres à la route |
+| --- | --- | --- | --- |
+| `GET /submissions` | | 200 `SignedSummary[]` : versions `submitted` du **mandat actif**, la plus ancienne signature en premier | |
+| `GET /submissions/{id}` | | 200 `SignedDocument` de la version en cours, si elle est signée (à examiner ou déjà décidée) | 404 |
+| `POST /submissions/{id}/archive` | | 200 `SignedDocument` en `archived` | 409 `already_reviewed` |
+| `POST /submissions/{id}/correction` | `{ reason }` (1 à 2 000 caractères) | 200 `SignedDocument` en `to_correct` | 422 sur `reason` ; 409 `already_reviewed` |
+
+- Le SG peut décider sur **son propre document** (décision D8) : le journal porte alors `"own_document": true`.
+- Un e-mail prévient l'auteur de la décision (avec le motif pour une correction), sauf s'il est lui-même le SG qui décide.
+- Deux décisions simultanées : le document est verrouillé, la seconde reçoit 409 `already_reviewed`.
+
+#### Archives (tout membre)
+
+| Route | Succès | Erreurs |
+| --- | --- | --- |
+| `GET /archives?type=&search=` | 200 `SignedSummary[]` : **toutes** les versions `archived` de l'organisation, la plus récemment archivée en premier ; `search` cherche chaque mot dans le titre | |
+| `GET /archives/{id}?version=` | 200 `SignedDocument` ; sans `version`, la dernière version archivée du document | 404 si la version n'est pas archivée |
+
+`SignedSummary` : `{ id, type, title, version, status, reference, author: { id, name }, signedAt, decidedAt, updatedAt, message }` (`updatedAt` : la décision, sinon la signature).
+
+`SignedDocument` : `{ id, type, title, version, status, reference, author, mandate, commission, project, plannedDate, periodMonth, periodLabel, sections: [{ position, title, body }], signature, review, versions: [{ version, status, signedAt, verificationCode }] }`. `versions` ne contient que les versions signées que le compte peut lire : un simple membre n'y voit que les versions archivées.
+
+#### Word généré
+
+Le Word signé est construit à partir du **modèle figé** de la version. Balises reconnues dans le corps du document, les en-têtes et les pieds de page (Word peut les découper en plusieurs morceaux, elles sont quand même reconnues) :
+
+| Balise | Remplacée par |
+| --- | --- |
+| `{{corps}}` (obligatoire) | les parties du texte validé : titre en gras, puis un paragraphe par ligne, avec la mise en forme du paragraphe de la balise |
+| `{{titre}}`, `{{organisation}}`, `{{mandat}}`, `{{commission}}`, `{{version}}` | le contexte du document |
+| `{{reference}}`, `{{code}}`, `{{date}}`, `{{signataire}}`, `{{fonction}}` | la signature (`{{date}}` en toutes lettres) |
+| `{{signature}}` | le bloc de signature : « Signé par… », référence, code, lien de vérification et tracé (corps du document seulement) |
+
+Sans `{{signature}}`, le bloc est ajouté juste après le texte. Une balise inconnue reste telle quelle. L'empreinte SHA-256 du fichier produit est enregistrée avec la signature (vérification par fichier au lot 7).
+
+Journal : `document.signed` (avec la référence et le code), `document.version_created`, `document.archived`, `document.correction_requested`.
 
 ### Envoi de fichiers
 

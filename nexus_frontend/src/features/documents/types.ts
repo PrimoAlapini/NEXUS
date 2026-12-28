@@ -39,12 +39,39 @@ export interface DraftSection {
   edited: boolean;
 }
 
+/** Reçu d'une version signée : copies figées au moment de la signature. */
+export interface SignatureInfo {
+  signerName: string;
+  /** Fonction pour ce document (ex. Directeur de projet, Officier · commission). */
+  signerRole: string;
+  /** Date ISO de la signature. */
+  signedAt: string;
+  reference: string;
+  verificationCode: string;
+  /** Empreinte SHA-256 du Word signé. */
+  sha256: string;
+  /** « Message au secrétariat ». */
+  message: string | null;
+}
+
+/** Décision du SG sur une version signée. */
+export interface ReviewInfo {
+  decision: 'archived' | 'correction_requested';
+  /** Motif d'une correction demandée. */
+  reason: string | null;
+  decidedAt: string;
+}
+
 export interface DocumentVersionEntry {
   version: number;
   status: DocumentStatus;
   templateVersion: number;
   createdAt: string;
   draftValidatedAt: string | null;
+  /** Version signée : son Word se télécharge. */
+  signedAt: string | null;
+  verificationCode: string | null;
+  review: ReviewInfo | null;
 }
 
 /** Un document et sa version en cours (GET /documents/{id}). */
@@ -62,8 +89,13 @@ export interface DocumentDetail extends DocumentSummary {
   /** Vide tant que le brouillon n'a pas été rédigé. */
   sections: DraftSection[];
   draftValidatedAt: string | null;
+  /** Version en cours signée : son reçu, puis la décision du SG. */
+  signature: SignatureInfo | null;
+  review: ReviewInfo | null;
   versions: DocumentVersionEntry[];
   canDelete: boolean;
+  /** Version renvoyée en correction ou archivée : l'auteur peut créer la suivante. */
+  canCreateVersion: boolean;
 }
 
 /** Modèle actif d'un type (GET /documents/templates). */

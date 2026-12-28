@@ -1,6 +1,6 @@
 # NEXUS : plan des tâches backend
 
-> Statut : **validé** le 17 décembre 2026. Lots 0 à 5 terminés ; prochain : lot 6.
+> Statut : **validé** le 17 décembre 2026. Lots 0 à 6 terminés ; prochain : lot 7.
 > Compte rendu de chaque lot : dossier `rapports/` à la racine du projet.
 > Références : [architecture-bdd.md](./architecture-bdd.md) (schéma), [contrat-api.md](./contrat-api.md) (contrat avec le frontend).
 
@@ -106,15 +106,15 @@ Chaque lot livre des routes testées **et** les écrans correspondants branchés
 
 ### Lot 6 : signature, validation et archives
 
-- [ ] Générer le Word à partir du modèle (balises, texte, signature)
-- [ ] `POST /documents/{id}/sign` : tracé, consentement, référence, code de vérification, empreinte, fichier en accès protégé ; rien n'est enregistré si une étape échoue
-- [ ] Télécharger le Word signé, avec contrôle des droits
-- [ ] File « À valider » du mandat actif, la plus ancienne soumission en premier
-- [ ] Archiver, ou renvoyer avec un motif obligatoire
-- [ ] Créer la version suivante
-- [ ] Archives : toutes les versions archivées, visibles par tous les membres
-- [ ] Prévenir par e-mail l'auteur (décision) et le SG (soumission)
-- [ ] Frontend : signature, reçu, examen, archives
+- [x] Générer le Word à partir du modèle (balises, texte, signature)
+- [x] `POST /documents/{id}/sign` : tracé, consentement, référence, code de vérification, empreinte, fichier en accès protégé ; rien n'est enregistré si une étape échoue
+- [x] Télécharger le Word signé, avec contrôle des droits
+- [x] File « À valider » du mandat actif, la plus ancienne soumission en premier
+- [x] Archiver, ou renvoyer avec un motif obligatoire
+- [x] Créer la version suivante
+- [x] Archives : toutes les versions archivées, visibles par tous les membres
+- [x] Prévenir par e-mail l'auteur (décision) et le SG (soumission)
+- [x] Frontend : signature, reçu, examen, archives
 
 **Terminé quand** : un document est signé, renvoyé, corrigé, signé en v2, puis archivé.
 

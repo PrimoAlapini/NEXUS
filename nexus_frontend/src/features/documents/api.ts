@@ -1,5 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '@/shared/api';
+import { env } from '@/shared/config/env';
 import type { Commission, DocumentStatus, DocumentType } from '@/shared/domain';
 import type { ActiveTemplate, DocumentDetail, DocumentSummary, NewDocumentInput } from './types';
 
@@ -13,8 +14,16 @@ const keys = {
   commissions: (mandateId: number) => ['documents', 'commissions', mandateId],
 } as const;
 
+/** Word signé d'une version, ouvert comme un lien : le navigateur envoie le cookie de session. */
+export const versionFileUrl = (id: number, version: number) =>
+  `${env.apiUrl}/api/documents/${id}/versions/${version}/file`;
+
+/** Tracé de la signature d'une version. */
+export const signatureImageUrl = (id: number, version: number) =>
+  `${env.apiUrl}/api/documents/${id}/versions/${version}/signature`;
+
 /** L'API écrit `to_correct` ; l'interface, `toCorrect`. */
-const toStatus = (status: string): DocumentStatus =>
+export const toStatus = (status: string): DocumentStatus =>
   status === 'to_correct' ? 'toCorrect' : (status as DocumentStatus);
 
 function adapt<T extends { status: string }>(item: T): T & { status: DocumentStatus } {
@@ -124,6 +133,27 @@ export const useReopenDraft = (id: number) =>
   useDocumentChange(
     id,
     async () => (await apiClient.post<DocumentDetail>(`/documents/${id}/reopen`)).data,
+  );
+
+/** Signature de la version prête : elle part au secrétariat. */
+export function useSignDocument(id: number) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: { image: string; consent: boolean; message: string | null }) =>
+      adaptDetail((await apiClient.post<DocumentDetail>(`/documents/${id}/sign`, input)).data),
+    onSuccess: (detail) => {
+      queryClient.setQueryData(keys.detail(id), detail);
+      void queryClient.invalidateQueries({ queryKey: ['documents', 'list'] });
+      void queryClient.invalidateQueries({ queryKey: ['submissions'] });
+    },
+  });
+}
+
+/** Version suivante, après une correction demandée ou une archive. */
+export const useCreateVersion = (id: number) =>
+  useDocumentChange(
+    id,
+    async () => (await apiClient.post<DocumentDetail>(`/documents/${id}/versions`)).data,
   );
 
 export function useDeleteDocument(id: number) {

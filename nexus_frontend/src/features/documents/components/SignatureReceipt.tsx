@@ -3,30 +3,30 @@ import { Link } from 'react-router-dom';
 import { t } from '@/locales';
 import { ROUTES } from '@/shared/config/routes';
 import { formatDate } from '@/shared/lib/format';
-import { DEMO_RECEIPT } from '../demo';
+import type { SignatureInfo } from '../types';
 
 /** Reçu de la version signée, repliable (maquettes 16 et 21). */
-export function SignatureReceipt() {
+export function SignatureReceipt({ signature }: { signature: SignatureInfo }) {
   const rows = [
-    { label: t('documents.receipt.signatory'), value: DEMO_RECEIPT.signatory },
-    { label: t('documents.receipt.role'), value: DEMO_RECEIPT.role },
-    { label: t('documents.receipt.reference'), value: DEMO_RECEIPT.reference },
+    { label: t('documents.receipt.signatory'), value: signature.signerName },
+    { label: t('documents.receipt.role'), value: signature.signerRole },
+    { label: t('documents.receipt.reference'), value: signature.reference },
     {
       label: t('documents.receipt.code'),
       value: (
         <Link
           to={ROUTES.verification}
-          className="inline-flex items-center gap-1.5 font-semibold text-primary-text hover:underline"
+          className="inline-flex items-center gap-1.5 font-mono font-semibold text-primary-text hover:underline"
         >
-          {DEMO_RECEIPT.code}
+          {signature.verificationCode}
           <ArrowRight className="size-4" aria-hidden />
         </Link>
       ),
     },
-    { label: t('documents.receipt.signedAt'), value: formatDate(DEMO_RECEIPT.signedAt) },
+    { label: t('documents.receipt.signedAt'), value: formatDate(signature.signedAt) },
     {
       label: t('documents.receipt.fingerprint'),
-      value: <span className="font-mono text-xs break-all">{DEMO_RECEIPT.fingerprint}</span>,
+      value: <span className="font-mono text-xs break-all">{signature.sha256}</span>,
     },
   ];
 
@@ -40,7 +40,7 @@ export function SignatureReceipt() {
         {rows.map((row) => (
           <div key={row.label} className="grid gap-1 py-3 sm:grid-cols-[14rem_minmax(0,1fr)]">
             <dt className="text-sm text-muted">{row.label}</dt>
-            <dd className="font-semibold">{row.value}</dd>
+            <dd className="min-w-0 font-semibold">{row.value}</dd>
           </div>
         ))}
       </dl>

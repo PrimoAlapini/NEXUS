@@ -1,12 +1,14 @@
-"""Documents : liste, détail, création, questionnaire et brouillon."""
+"""Documents : liste, détail, création, questionnaire, brouillon et signature."""
 
+import base64
+import binascii
 from datetime import date, datetime
 from typing import Annotated
 
 from pydantic import Field, StringConstraints, field_validator
 
-from app.models.document import Document, DocumentVersion
-from app.models.enums import AnswerType, DocumentStatus, DocumentType
+from app.models.document import Document, DocumentVersion, Review, Signature
+from app.models.enums import AnswerType, DocumentStatus, DocumentType, ReviewDecision
 from app.models.mandate import Commission, Mandate
 from app.models.template import DocumentTemplate, TemplateQuestion
 from app.views.base import View, text
@@ -82,12 +84,53 @@ class SectionView(View):
     edited: bool
 
 
+class SignatureView(View):
+    """Reçu d'une version signée : copies figées au moment de la signature."""
+
+    signer_name: str
+    signer_role: str
+    signed_at: datetime
+    reference: str
+    verification_code: str
+    # Empreinte SHA-256 du Word signé.
+    sha256: str
+    # « Message au secrétariat ».
+    message: str | None
+
+    @classmethod
+    def of(cls, signature: Signature, reference: str) -> "SignatureView":
+        return cls(
+            signer_name=signature.signer_name,
+            signer_role=signature.signer_role,
+            signed_at=signature.signed_at,
+            reference=reference,
+            verification_code=signature.verification_code,
+            sha256=signature.file_sha256,
+            message=signature.message,
+        )
+
+
+class ReviewView(View):
+    decision: ReviewDecision
+    # Motif, pour une correction demandée.
+    reason: str | None
+    decided_at: datetime
+
+    @classmethod
+    def of(cls, review: Review | None) -> "ReviewView | None":
+        return cls.model_validate(review) if review else None
+
+
 class VersionView(View):
     version: int
     status: DocumentStatus
     template_version: int
     created_at: datetime
     draft_validated_at: datetime | None
+    # Version signée : date et code de vérification. Son Word se télécharge.
+    signed_at: datetime | None
+    verification_code: str | None
+    review: ReviewView | None
 
 
 class DocumentDetail(View):
@@ -112,9 +155,14 @@ class DocumentDetail(View):
     # Vide tant que le brouillon n'a pas été rédigé.
     sections: list[SectionView]
     draft_validated_at: datetime | None
+    # Version en cours signée : son reçu, et la décision du SG une fois prise.
+    signature: SignatureView | None
+    review: ReviewView | None
     versions: list[VersionView]
     # Brouillon jamais signé : l'auteur peut le supprimer.
     can_delete: bool
+    # Version en cours renvoyée en correction ou archivée (D7) : l'auteur peut créer la suivante.
+    can_create_version: bool
 
     @classmethod
     def of(
@@ -168,6 +216,10 @@ class DocumentDetail(View):
                 for section in version.sections
             ],
             draft_validated_at=version.draft_validated_at,
+            signature=SignatureView.of(version.signature, document.reference or "")
+            if version.signature
+            else None,
+            review=ReviewView.of(version.review),
             versions=[
                 VersionView(
                     version=item.version,
@@ -175,10 +227,14 @@ class DocumentDetail(View):
                     template_version=templates[item.template_id].version,
                     created_at=item.created_at,
                     draft_validated_at=item.draft_validated_at,
+                    signed_at=item.signature.signed_at if item.signature else None,
+                    verification_code=item.signature.verification_code if item.signature else None,
+                    review=ReviewView.of(item.review),
                 )
                 for item in document.versions
             ],
             can_delete=can_delete,
+            can_create_version=version.status in (DocumentStatus.TO_CORRECT, DocumentStatus.ARCHIVED),
         )
 
 
@@ -231,3 +287,35 @@ class TemplateSummary(View):
     document_type: DocumentType
     version: int
     title: str
+
+
+class SignInput(View):
+    """Signature de la version prête (`POST /documents/{id}/sign`)."""
+
+    # Tracé : image PNG du canevas, en « data URL » (`data:image/png;base64,…`).
+    image: Annotated[str, StringConstraints(max_length=450_000)]
+    # Case « Je confirme… » : obligatoire, jamais pré-cochée.
+    consent: bool
+    message: Annotated[str, StringConstraints(strip_whitespace=True, max_length=1000)] | None = None
+
+    @field_validator("consent")
+    @classmethod
+    def _consent(cls, value: bool) -> bool:
+        if not value:
+            raise ValueError("Cochez la case pour confirmer votre signature.")
+        return value
+
+    @field_validator("message")
+    @classmethod
+    def _message(cls, value: str | None) -> str | None:
+        if value and "\x00" in value:
+            raise ValueError("Ce texte contient un caractère non autorisé.")
+        return value.replace("\r\n", "\n") if value else None
+
+    def image_bytes(self) -> bytes:
+        prefix = "data:image/png;base64,"
+        data = self.image[len(prefix):] if self.image.startswith(prefix) else self.image
+        try:
+            return base64.b64decode(data, validate=True)
+        except (binascii.Error, ValueError):
+            return b""

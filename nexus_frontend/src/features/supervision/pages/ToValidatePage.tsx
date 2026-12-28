@@ -2,17 +2,15 @@ import { Inbox } from 'lucide-react';
 import { DocumentTable } from '@/features/documents';
 import { t } from '@/locales';
 import { reviewPath } from '@/shared/config/routes';
-import { DEMO_MANDATE_YEAR } from '@/shared/demo';
-import { useDemoState } from '@/shared/hooks/useDemoState';
+import { formatDate } from '@/shared/lib/format';
+import { useCurrentUser } from '@/shared/session';
 import { Badge } from '@/shared/ui/Badge';
-import { DemoStateBar } from '@/shared/ui/DemoStateBar';
 import { EmptyState } from '@/shared/ui/EmptyState';
 import { Eyebrow } from '@/shared/ui/Eyebrow';
 import { PageHeader } from '@/shared/ui/PageHeader';
+import { QueryState } from '@/shared/ui/QueryState';
 import { SecretariatOnly } from '@/shared/ui/SecretariatOnly';
-import { DEMO_SUBMISSIONS } from '../demo';
-
-const STATES = ['withData', 'empty'] as const;
+import { useSubmissions } from '../api';
 
 /** File « À valider » du SG (maquette 18). */
 export function ToValidatePage() {
@@ -24,41 +22,47 @@ export function ToValidatePage() {
 }
 
 function ToValidateQueue() {
-  const [state, setState] = useDemoState(STATES, 'withData');
-  const submissions = state === 'empty' ? [] : DEMO_SUBMISSIONS;
+  const mandate = useCurrentUser().mandate;
+  const submissions = useSubmissions();
 
   return (
     <div className="space-y-6">
-      <DemoStateBar
-        value={state}
-        onChange={setState}
-        options={[
-          { value: 'withData', label: t('supervision.queue.withData') },
-          { value: 'empty', label: t('supervision.queue.empty') },
-        ]}
-      />
-
       <PageHeader
         eyebrow={<Eyebrow>{t('supervision.eyebrow')}</Eyebrow>}
         title={t('pages.toValidate')}
         description={t('supervision.queue.description')}
         actions={
-          <Badge>
-            <Inbox className="size-3.5" aria-hidden />
-            {DEMO_MANDATE_YEAR}
-          </Badge>
+          mandate && (
+            <Badge>
+              <Inbox className="size-3.5" aria-hidden />
+              {mandate.name}
+            </Badge>
+          )
         }
       />
 
-      {submissions.length === 0 ? (
-        <EmptyState
-          icon={Inbox}
-          title={t('supervision.queue.emptyTitle')}
-          description={t('supervision.queue.emptyDescription')}
-        />
-      ) : (
-        <DocumentTable documents={submissions} linkTo={(submission) => reviewPath(submission.id)} />
-      )}
+      <QueryState query={submissions}>
+        {(list) =>
+          list.length === 0 ? (
+            <EmptyState
+              icon={Inbox}
+              title={t('supervision.queue.emptyTitle')}
+              description={t('supervision.queue.emptyDescription')}
+            />
+          ) : (
+            <DocumentTable
+              documents={list.map((row) => ({ ...row, updatedAt: row.signedAt }))}
+              linkTo={(row) => reviewPath(row.id)}
+              detail={(row) =>
+                t('supervision.queue.signedBy', {
+                  name: row.author.name,
+                  date: formatDate(row.signedAt),
+                })
+              }
+            />
+          )
+        }
+      </QueryState>
     </div>
   );
 }

@@ -1,11 +1,17 @@
-"""Documents de l'auteur : création, questionnaire, brouillon, validation du texte."""
+"""Documents de l'auteur : création, questionnaire, brouillon, validation, signature, versions.
+
+Le Word signé et le tracé d'une version se lisent aussi par le SG (versions signées) et par
+chaque membre (versions archivées) : voir `can_read` dans `app/models/signing.py`.
+"""
 
 from typing import Annotated
 
-from fastapi import APIRouter, Path, Query, Request, Response
+from fastapi import APIRouter, BackgroundTasks, Path, Query, Request, Response
 from sqlalchemy import select
 
+from app.core import storage
 from app.core.auth import Current, CurrentAccount, DbSession, client_ip
+from app.core.mail import send_submission_mail
 from app.models.document import Document
 from app.models.documents import (
     NewDocument,
@@ -25,10 +31,13 @@ from app.models.documents import (
     validate_draft,
     write_draft,
 )
-from app.models.enums import DocumentStatus, DocumentType
+from app.models.enums import AccountStatus, DocumentStatus, DocumentType
 from app.models.journal import log_action
 from app.models.mandate import Commission, Mandate
+from app.models.signing import create_next_version, full_name, readable_version, sign_document, signed_file
 from app.models.template import DocumentTemplate
+from app.models.templates import DOCX_MIME
+from app.models.user import User
 from app.views.documents import (
     AnswersInput,
     DocumentDetail,
@@ -36,12 +45,14 @@ from app.views.documents import (
     DocumentSummary,
     ProjectRef,
     SectionsInput,
+    SignInput,
     TemplateSummary,
 )
 
 router = APIRouter(prefix="/documents", tags=["documents"])
 
 DocumentId = Annotated[int, Path(ge=1, le=2**63 - 1)]
+VersionNumber = Annotated[int, Path(ge=1, le=10_000)]
 
 
 def _detail(db: DbSession, document: Document) -> DocumentDetail:
@@ -65,14 +76,16 @@ def _detail(db: DbSession, document: Document) -> DocumentDetail:
     )
 
 
-def _log(db: DbSession, request: Request, current: CurrentAccount, action: str, document: Document) -> None:
+def _log(
+    db: DbSession, request: Request, current: CurrentAccount, action: str, document: Document, **data
+) -> None:
     log_action(
         db,
         action,
         actor=current.user,
         ip_address=client_ip(request),
         target=document,
-        data={"type": document.document_type.value, "version": document.current_version},
+        data={"type": document.document_type.value, "version": document.current_version, **data},
     )
 
 
@@ -181,3 +194,99 @@ def remove(document_id: DocumentId, request: Request, current: Current, db: DbSe
     delete_document(db, document)
     db.commit()
     return Response(status_code=204)
+
+
+# ── Signature et versions (lot 6) ──
+
+
+@router.post("/{document_id}/sign")
+def sign(
+    document_id: DocumentId,
+    data: SignInput,
+    request: Request,
+    tasks: BackgroundTasks,
+    current: Current,
+    db: DbSession,
+) -> DocumentDetail:
+    """Signe la version prête et la transmet au secrétariat. Rien n'est enregistré en cas d'échec."""
+    document = find_document(db, current.user, document_id)
+    result = sign_document(
+        db,
+        document,
+        signer=current.user,
+        access=current.access,
+        image=data.image_bytes(),
+        message=data.message,
+        ip_address=client_ip(request),
+    )
+    try:
+        _log(
+            db,
+            request,
+            current,
+            "document.signed",
+            document,
+            reference=document.reference,
+            code=result.signature.verification_code,
+        )
+        secretaries = db.scalars(
+            select(User).where(
+                User.organisation_id == document.organisation_id,
+                User.is_org_admin,
+                User.status == AccountStatus.ACTIVE,
+                User.deleted_at.is_(None),
+                User.id != current.user.id,
+            )
+        ).all()
+        db.commit()
+    except BaseException:
+        db.rollback()
+        for item in result.saved:
+            storage.discard(item)
+        raise
+    for secretary in secretaries:
+        tasks.add_task(
+            send_submission_mail,
+            secretary.email,
+            full_name(current.user),
+            document.title,
+            document.current_version,
+            document.id,
+        )
+    return _detail(db, document)
+
+
+@router.post("/{document_id}/versions", status_code=201)
+def next_version(document_id: DocumentId, request: Request, current: Current, db: DbSession) -> DocumentDetail:
+    """Version suivante, depuis une version renvoyée en correction ou archivée (D7)."""
+    document = find_document(db, current.user, document_id)
+    create_next_version(db, document)
+    _log(db, request, current, "document.version_created", document)
+    db.commit()
+    return _detail(db, document)
+
+
+@router.get("/{document_id}/versions/{version}/file", response_model=None)
+def download(document_id: DocumentId, version: VersionNumber, current: Current, db: DbSession) -> Response:
+    """Le Word signé de cette version : auteur, SG, ou tout membre si elle est archivée."""
+    document, item = readable_version(db, current.user, current.access, document_id, version)
+    file, content = signed_file(db, item, image=False)
+    name = file.original_filename or f"{document.reference}-v{item.version}.docx"
+    return Response(
+        content,
+        media_type=DOCX_MIME,
+        headers={
+            "Content-Disposition": f'attachment; filename="{name}"',
+            "Cache-Control": "private, no-store",
+        },
+    )
+
+
+@router.get("/{document_id}/versions/{version}/signature", response_model=None)
+def signature_image(
+    document_id: DocumentId, version: VersionNumber, current: Current, db: DbSession
+) -> Response:
+    """Le tracé de la signature, affiché sous le texte signé. Il ne change jamais."""
+    _, item = readable_version(db, current.user, current.access, document_id, version)
+    _, content = signed_file(db, item, image=True)
+    return Response(content, media_type="image/png", headers={"Cache-Control": "private, max-age=86400"})

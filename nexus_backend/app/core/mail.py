@@ -77,3 +77,36 @@ def send_password_changed_mail(to: str) -> None:
         "Si ce n'est pas vous, choisissez-en un nouveau sans attendre :\n\n"
         f"{settings.frontend_url}/mot-de-passe-oublie",
     )
+
+
+def send_submission_mail(to: str, author: str, title: str, version: int, document_id: int) -> None:
+    """Au SG : un document signé attend sa décision."""
+    send_mail(
+        to,
+        f"Document à valider : {title}",
+        f"Bonjour,\n\n{author} vient de signer « {title} » (version {version}).\n"
+        "Il attend votre décision dans la file « À valider » :\n\n"
+        f"{settings.frontend_url}/app/a-valider/{document_id}",
+    )
+
+
+def send_decision_mail(
+    to: str, title: str, version: int, document_id: int, archived: bool, reason: str | None
+) -> None:
+    """À l'auteur : le secrétariat a archivé son document, ou demande une correction."""
+    link = f"{settings.frontend_url}/app/documents/{document_id}"
+    if archived:
+        send_mail(
+            to,
+            f"Document archivé : {title}",
+            f"Bonjour,\n\nLe secrétariat a validé et archivé « {title} » (version {version}).\n"
+            f"Le Word signé reste disponible ici :\n\n{link}",
+        )
+        return
+    send_mail(
+        to,
+        f"Correction demandée : {title}",
+        f"Bonjour,\n\nLe secrétariat demande une correction de « {title} » (version {version}).\n\n"
+        f"Motif :\n{reason}\n\n"
+        f"Créez la version suivante depuis la page du document :\n\n{link}",
+    )

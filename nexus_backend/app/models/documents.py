@@ -1,7 +1,7 @@
 """Documents, du contexte au brouillon validé (lot 5).
 
 Cycle d'une version : `draft` (questionnaire, puis texte rédigé) → `ready` (texte figé).
-La signature et la décision du SG arrivent au lot 6.
+La signature, la décision du SG et les versions suivantes : `signing.py` et `reviews.py` (lot 6).
 """
 
 import re
@@ -72,8 +72,8 @@ def list_documents(
 
 
 def find_document(db: Session, user: User, document_id: int) -> Document:
-    """Un document du compte. Celui d'un autre membre est « introuvable » (le SG lira les versions
-    soumises au lot 6)."""
+    """Un document du compte. Celui d'un autre membre est « introuvable » : le SG lit les versions
+    signées par la file « À valider » (`app/models/reviews.py`)."""
     document = db.get(Document, document_id)
     if document is None or document.organisation_id != user.organisation_id or document.author_id != user.id:
         raise document_not_found()

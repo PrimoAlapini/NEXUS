@@ -9,20 +9,23 @@ import type { DocumentSummary } from '../types';
 
 const COLUMNS = 'md:grid-cols-[minmax(0,1fr)_12rem_9rem_1.5rem]';
 
-interface DocumentTableProps {
-  documents: DocumentSummary[];
+interface DocumentTableProps<T extends DocumentSummary> {
+  documents: T[];
   /** Adresse ouverte par une ligne. Par défaut : la page du document côté auteur. */
-  linkTo?: (document: DocumentSummary) => string;
+  linkTo?: (document: T) => string;
+  /** Précision ajoutée sous le titre (ex. l'auteur, dans la file du SG). */
+  detail?: (document: T) => string;
 }
 
 /**
  * Liste de documents (maquettes 03, 17, 18, 23) : tableau sur ordinateur, lignes empilées
  * sur mobile.
  */
-export function DocumentTable({
+export function DocumentTable<T extends DocumentSummary>({
   documents,
   linkTo = (document) => documentPath(document.id),
-}: DocumentTableProps) {
+  detail,
+}: DocumentTableProps<T>) {
   return (
     <div className="overflow-hidden rounded-2xl border border-border bg-surface">
       {/* En-têtes de colonnes (ordinateur) */}
@@ -37,7 +40,8 @@ export function DocumentTable({
         {documents.map((document) => {
           const Icon = DOCUMENT_TYPE_ICONS[document.type];
           return (
-            <li key={document.id}>
+            // Les archives listent chaque version : la clé tient compte de la version.
+            <li key={`${document.id}-${document.version}`}>
               <Link
                 to={linkTo(document)}
                 className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 px-5 py-4 transition hover:bg-surface-raised ${COLUMNS}`}
@@ -51,6 +55,7 @@ export function DocumentTable({
                     <span className="block text-xs text-muted">
                       {t(`documents.types.${document.type}.name`)} ·{' '}
                       {t('documents.version', { version: document.version })}
+                      {detail && ` · ${detail(document)}`}
                     </span>
                   </span>
                 </span>

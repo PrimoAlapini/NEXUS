@@ -1,33 +1,40 @@
 import { ArrowLeft, FileSearch, PenLine } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
-import { DEMO_SECTIONS, DocumentPaper, findDemoDocument } from '@/features/documents';
+import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
+import { toast } from 'sonner';
+import {
+  DocumentPaper,
+  toPaper,
+  useDocument,
+  useSignDocument,
+  type DocumentDetail,
+} from '@/features/documents';
 import { t } from '@/locales';
+import { errorMessage, toApiError } from '@/shared/api';
 import { documentPath, ROUTES } from '@/shared/config/routes';
 import { fullName } from '@/shared/lib/fullName';
 import { useCurrentOrganisation, useCurrentUser } from '@/shared/session';
+import { Alert } from '@/shared/ui/Alert';
 import { Avatar } from '@/shared/ui/Avatar';
 import { Button } from '@/shared/ui/Button';
 import { Card } from '@/shared/ui/Card';
 import { EmptyState } from '@/shared/ui/EmptyState';
 import { Eyebrow } from '@/shared/ui/Eyebrow';
 import { Field } from '@/shared/ui/Field';
+import { LoadError } from '@/shared/ui/LoadError';
 import { PageHeader } from '@/shared/ui/PageHeader';
+import { Spinner } from '@/shared/ui/Spinner';
 import { buttonClasses } from '@/shared/ui/styles';
 import { Textarea } from '@/shared/ui/Textarea';
 import { SignaturePad } from '../components/SignaturePad';
 
 /** Signature d'une version figée, puis transmission au secrétariat (maquette 15). */
 export function SignDocumentPage() {
-  const { id } = useParams();
-  const document = findDemoDocument(id);
-  const user = useCurrentUser();
-  const navigate = useNavigate();
-  // L'auteur coche lui-même : rien n'est pré-coché.
-  const [consent, setConsent] = useState(false);
-  const organisationName = useCurrentOrganisation().name;
+  const id = Number(useParams().id);
+  const valid = Number.isInteger(id) && id > 0;
+  const query = useDocument(valid ? id : 0);
 
-  if (!document) {
+  if (!valid || (query.error && toApiError(query.error).kind === 'notFound')) {
     return (
       <EmptyState
         icon={FileSearch}
@@ -42,17 +49,59 @@ export function SignDocumentPage() {
       />
     );
   }
+  if (query.error) {
+    return (
+      <LoadError
+        error={query.error}
+        onRetry={() => void query.refetch()}
+        loading={query.isFetching}
+      />
+    );
+  }
+  if (!query.data) {
+    return (
+      <div className="grid place-items-center py-16">
+        <Spinner />
+      </div>
+    );
+  }
+  // Seul un texte validé se signe : sinon, retour à la page du document.
+  if (query.data.status !== 'ready') return <Navigate to={documentPath(id)} replace />;
+  return <SignForm document={query.data} />;
+}
+
+function SignForm({ document }: { document: DocumentDetail }) {
+  const user = useCurrentUser();
+  const organisationName = useCurrentOrganisation().name;
+  const navigate = useNavigate();
+  const sign = useSignDocument(document.id);
+  const [image, setImage] = useState<string | null>(null);
+  const [message, setMessage] = useState('');
+  // L'auteur coche lui-même : rien n'est pré-coché.
+  const [consent, setConsent] = useState(false);
 
   function handleSubmit(event: FormEvent) {
     event.preventDefault();
-    if (document && consent) navigate(documentPath(document.id, 'submitted'));
+    if (!image || !consent) return;
+    sign.mutate(
+      { image, consent, message: message.trim() || null },
+      {
+        onSuccess: () => {
+          toast.success(t('signature.done'));
+          void navigate(documentPath(document.id), { replace: true });
+        },
+      },
+    );
   }
+
+  const error = sign.error && toApiError(sign.error);
+  const problem = error && (Object.values(error.fieldErrors)[0]?.[0] ?? errorMessage(sign.error));
 
   return (
     <div className="space-y-6">
       <div>
         <Link
-          to={documentPath(document.id, 'ready')}
+          to={documentPath(document.id)}
           className={buttonClasses({ variant: 'secondary', size: 'sm' })}
         >
           <ArrowLeft className="size-4" aria-hidden />
@@ -88,11 +137,18 @@ export function SignDocumentPage() {
               </div>
             </div>
 
-            <SignaturePad />
+            <SignaturePad onChange={setImage} disabled={sign.isPending} />
 
             <Field label={t('signature.message')} optional>
               {(control) => (
-                <Textarea rows={3} placeholder={t('signature.messagePlaceholder')} {...control} />
+                <Textarea
+                  rows={3}
+                  maxLength={1000}
+                  value={message}
+                  onChange={(event) => setMessage(event.target.value)}
+                  placeholder={t('signature.messagePlaceholder')}
+                  {...control}
+                />
               )}
             </Field>
 
@@ -106,7 +162,16 @@ export function SignDocumentPage() {
               {t('signature.consent')}
             </label>
 
-            <Button type="submit" size="lg" fullWidth disabled={!consent}>
+            {problem && <Alert tone="danger">{problem}</Alert>}
+
+            <Button
+              type="submit"
+              size="lg"
+              fullWidth
+              loading={sign.isPending}
+              disabled={!consent || !image}
+              title={!image ? t('signature.drawFirst') : undefined}
+            >
               <PenLine className="size-4" aria-hidden />
               {t('signature.submit')}
             </Button>
@@ -116,7 +181,7 @@ export function SignDocumentPage() {
         <DocumentPaper
           organisationName={organisationName}
           title={document.title}
-          sections={DEMO_SECTIONS}
+          sections={toPaper(document.sections)}
           className="lg:sticky lg:top-20"
         />
       </div>

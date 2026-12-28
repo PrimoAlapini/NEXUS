@@ -368,15 +368,16 @@
       "signedAt": "Signé le",
       "reference": "Référence",
       "code": "Code de vérification",
-      "drawn": "Signature tracée dans NEXUS"
+      "drawn": "Signature tracée dans NEXUS",
+      "imageAlt": "Signature de {name}"
     },
     "submitted": {
-      "title": "Document signé et soumis",
-      "description": "La version signée est disponible dans la file de validation de votre organisation."
+      "title": "Signé et transmis",
+      "description": "Le secrétariat va relire cette version. Vous serez prévenu par e-mail de sa décision."
     },
     "archived": {
-      "title": "Document archivé",
-      "description": "Le secrétariat a validé et archivé cette version. Elle ne peut plus être modifiée."
+      "title": "Version archivée",
+      "description": "Validée par le secrétariat le {date}. Elle figure dans les archives de l'organisation."
     },
     "correction": {
       "title": "Retour du secrétariat"
@@ -384,12 +385,12 @@
     "history": {
       "title": "Historique des versions",
       "version": "Version {version}",
-      "detail": "Créée le {date} · {template} v{templateVersion}"
+      "detail": "Créée le {date} · {template} v{templateVersion}",
+      "signed": "Signée le {date} · code {code}"
     },
     "ready": {
       "title": "Texte validé",
-      "description": "Le texte est figé : il sera repris tel quel dans le Word. Revenez au brouillon pour le modifier tant que vous ne l’avez pas signé.",
-      "signSoon": "La signature sera disponible prochainement."
+      "description": "Le texte est figé : il sera repris tel quel dans le Word. Revenez au brouillon pour le modifier tant que vous ne l’avez pas signé."
     },
     "delete": {
       "action": "Supprimer ce brouillon",
@@ -397,6 +398,13 @@
       "description": "« {title} » et ses réponses seront supprimés définitivement.",
       "confirm": "Supprimer",
       "done": "« {title} » est supprimé."
+    },
+    "toCorrect": {
+      "title": "Correction demandée par le secrétariat",
+      "description": "Créez la version suivante : vos réponses et votre texte y sont repris."
+    },
+    "newVersion": {
+      "done": "Version {version} créée : corrigez-la puis signez-la de nouveau."
     }
   },
   "home": {
@@ -405,7 +413,7 @@
     "activeSpace": "Espace actif",
     "templates": "{count} modèles configurés",
     "drafts": "{count} brouillon(s)",
-    "toValidateTitle": "{count} documents attendent votre validation",
+    "toValidateTitle": "{count} document(s) attendent votre validation",
     "toValidateHint": "Des membres ont signé et soumis leurs documents.",
     "toValidateAction": "Ouvrir la file",
     "quickActions": "Actions rapides",
@@ -420,7 +428,9 @@
     "setupHint": "Identité, mandat, commissions, modèles et membres : vos membres pourront ensuite créer leurs documents.",
     "setupAction": "Reprendre la configuration",
     "preparingTitle": "Espace en préparation",
-    "preparingHint": "Le secrétariat termine la configuration de l’espace. Vous pourrez créer vos documents dès qu’elle sera terminée."
+    "preparingHint": "Le secrétariat termine la configuration de l’espace. Vous pourrez créer vos documents dès qu’elle sera terminée.",
+    "toValidateNone": "Aucun document à valider",
+    "toValidateNoneHint": "Les documents signés par les membres arriveront ici."
   },
   "profile": {
     "orgSpace": "Vous consultez l'espace {organisation}.",
@@ -543,7 +553,9 @@
     "message": "Message au secrétariat",
     "messagePlaceholder": "Ex. Voici la première version du projet pour relecture.",
     "consent": "J'ai relu cette version et je la signe en connaissance de cause.",
-    "submit": "Signer et transmettre"
+    "submit": "Signer et transmettre",
+    "done": "Document signé et transmis au secrétariat.",
+    "drawFirst": "Tracez d'abord votre signature."
   },
   "supervision": {
     "eyebrow": "Supervision",
@@ -553,15 +565,15 @@
     },
     "queue": {
       "description": "Documents soumis dans le mandat actif, les plus anciens en premier.",
-      "withData": "Avec soumissions",
-      "empty": "Aucune soumission",
       "emptyTitle": "Rien à valider",
-      "emptyDescription": "Les documents signés et soumis par les membres apparaîtront ici."
+      "emptyDescription": "Les documents signés et soumis par les membres apparaîtront ici.",
+      "signedBy": "{name}, signé le {date}"
     },
     "review": {
       "message": "Message au secrétariat",
       "notFoundTitle": "Soumission introuvable",
-      "notFoundDescription": "Ce document n'est pas, ou plus, en attente de validation."
+      "notFoundDescription": "Ce document n'est pas, ou plus, en attente de validation.",
+      "alreadyDecided": "Une décision a déjà été prise sur cette version."
     },
     "actions": {
       "requestCorrection": "Renvoyer pour correction",
@@ -572,21 +584,22 @@
       "reason": "Motif du retour",
       "placeholder": "Ex. : Merci d'ajouter le montant prévu pour les plants.",
       "hint": "Un motif est obligatoire pour renvoyer le document.",
-      "submit": "Renvoyer à l'auteur"
+      "submit": "Renvoyer à l'auteur",
+      "done": "« {title} » est renvoyé à son auteur."
     },
     "archive": {
       "title": "Valider et archiver",
       "description": "{title} · Version {version}",
-      "confirm": "Confirmer"
+      "confirm": "Confirmer",
+      "done": "« {title} » est archivé."
     },
     "archives": {
       "description": "Consultez les versions validées de votre organisation.",
-      "withData": "Avec archives",
-      "empty": "Aucune archive",
       "emptyTitle": "Aucune archive pour le moment",
       "emptyDescription": "Les versions validées par le secrétariat apparaîtront ici.",
       "notFoundTitle": "Archive introuvable",
-      "notFoundDescription": "Cette version n'existe pas dans les archives de votre organisation."
+      "notFoundDescription": "Cette version n'existe pas dans les archives de votre organisation.",
+      "byline": "{name} · Mandat {mandate} · {reference}"
     }
   },
   "members": {

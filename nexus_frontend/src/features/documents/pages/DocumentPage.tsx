@@ -1,10 +1,18 @@
-import { ArrowLeft, FileSearch, PenLine, PenSquare, Trash2 } from 'lucide-react';
+import {
+  ArrowLeft,
+  Download,
+  FilePlus2,
+  FileSearch,
+  PenLine,
+  PenSquare,
+  Trash2,
+} from 'lucide-react';
 import { useCallback, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { t } from '@/locales';
 import { errorMessage, toApiError } from '@/shared/api';
-import { ROUTES } from '@/shared/config/routes';
+import { ROUTES, signDocumentPath } from '@/shared/config/routes';
 import { formatDate } from '@/shared/lib/format';
 import { useCurrentOrganisation } from '@/shared/session';
 import { Alert } from '@/shared/ui/Alert';
@@ -14,10 +22,18 @@ import { EmptyState } from '@/shared/ui/EmptyState';
 import { LoadError } from '@/shared/ui/LoadError';
 import { Spinner } from '@/shared/ui/Spinner';
 import { buttonClasses } from '@/shared/ui/styles';
-import { useDeleteDocument, useDocument, useReopenDraft } from '../api';
+import {
+  signatureImageUrl,
+  useCreateVersion,
+  useDeleteDocument,
+  useDocument,
+  useReopenDraft,
+  versionFileUrl,
+} from '../api';
 import { DocumentHeader } from '../components/DocumentHeader';
 import { DocumentPaper } from '../components/DocumentPaper';
 import { DraftStep } from '../components/DraftStep';
+import { SignatureReceipt } from '../components/SignatureReceipt';
 import { QuestionnaireStep } from '../components/QuestionnaireStep';
 import { VersionHistory } from '../components/VersionHistory';
 import { toPaper, type DocumentDetail } from '../types';
@@ -81,7 +97,6 @@ function DocumentView({ document }: { document: DocumentDetail }) {
   const organisationName = useCurrentOrganisation().name;
   const [params, setParams] = useSearchParams();
   const [deleting, setDeleting] = useState(false);
-  const reopen = useReopenDraft(document.id);
   const closeDeleting = useCallback(() => setDeleting(false), []);
 
   // Brouillon : questionnaire tant que le texte n'est pas rédigé, ou sur demande (?etape=questionnaire).
@@ -111,51 +126,24 @@ function DocumentView({ document }: { document: DocumentDetail }) {
         <DraftStep document={document} onEditAnswers={() => goTo('questionnaire')} />
       )}
 
-      {step === 'text' && (
-        <>
-          <div className="space-y-1">
-            <h2 className="text-2xl font-semibold">{t('documents.preview.title')}</h2>
-            <p className="text-sm text-muted">{t('documents.preview.hint')}</p>
-          </div>
-          <DocumentPaper
-            organisationName={organisationName}
-            title={document.title}
-            sections={toPaper(document.sections)}
-          />
-          {document.status === 'ready' && (
-            <>
-              <Alert title={t('documents.ready.title')}>{t('documents.ready.description')}</Alert>
-              {reopen.error && <Alert tone="danger">{errorMessage(reopen.error)}</Alert>}
-              {/* Pas encore signé : on retouche la même version. */}
-              <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-                <Button
-                  variant="secondary"
-                  loading={reopen.isPending}
-                  onClick={() => reopen.mutate(undefined, { onSuccess: () => goTo('draft') })}
-                >
-                  <PenSquare className="size-4" aria-hidden />
-                  {t('documents.actions.backToDraft')}
-                </Button>
-                <Button disabled title={t('documents.ready.signSoon')}>
-                  <PenLine className="size-4" aria-hidden />
-                  {t('documents.actions.sign')}
-                </Button>
-              </div>
-            </>
-          )}
-        </>
-      )}
+      {step === 'text' && <TextStep document={document} onReopened={() => goTo('draft')} />}
 
       <VersionHistory
         versions={document.versions.map((version) => ({
           version: version.version,
-          detail: t('documents.history.detail', {
-            date: formatDate(version.createdAt),
-            template: document.template.title,
-            templateVersion: version.templateVersion,
-          }),
+          detail:
+            version.signedAt && version.verificationCode
+              ? t('documents.history.signed', {
+                  date: formatDate(version.signedAt),
+                  code: version.verificationCode,
+                })
+              : t('documents.history.detail', {
+                  date: formatDate(version.createdAt),
+                  template: document.template.title,
+                  templateVersion: version.templateVersion,
+                }),
           status: version.status,
-          downloadable: false,
+          downloadUrl: version.signedAt ? versionFileUrl(document.id, version.version) : undefined,
         }))}
       />
 
@@ -169,6 +157,113 @@ function DocumentView({ document }: { document: DocumentDetail }) {
       )}
       {deleting && <DeleteDialog document={document} onClose={closeDeleting} />}
     </div>
+  );
+}
+
+/** Texte validé, puis signé : aperçu, reçu, décision du secrétariat et actions possibles. */
+function TextStep({ document, onReopened }: { document: DocumentDetail; onReopened: () => void }) {
+  const organisationName = useCurrentOrganisation().name;
+  const reopen = useReopenDraft(document.id);
+  const nextVersion = useCreateVersion(document.id);
+  const { signature, review } = document;
+
+  function createVersion() {
+    nextVersion.mutate(undefined, {
+      onSuccess: (detail) => {
+        toast.success(t('documents.newVersion.done', { version: detail.version }));
+        onReopened();
+      },
+    });
+  }
+
+  return (
+    <>
+      {document.status === 'submitted' && (
+        <Alert tone="info" title={t('documents.submitted.title')}>
+          {t('documents.submitted.description')}
+        </Alert>
+      )}
+      {document.status === 'toCorrect' && (
+        <Alert tone="danger" title={t('documents.toCorrect.title')}>
+          <p className="whitespace-pre-line text-foreground">{review?.reason}</p>
+          <p className="mt-1 text-muted">{t('documents.toCorrect.description')}</p>
+        </Alert>
+      )}
+      {document.status === 'archived' && review && (
+        <Alert tone="success" title={t('documents.archived.title')}>
+          {t('documents.archived.description', { date: formatDate(review.decidedAt) })}
+        </Alert>
+      )}
+
+      {(document.canCreateVersion || signature) && (
+        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          {signature && (
+            <a
+              href={versionFileUrl(document.id, document.version)}
+              download
+              className={buttonClasses({ variant: 'secondary' })}
+            >
+              <Download className="size-4" aria-hidden />
+              {t('documents.actions.download', { version: document.version })}
+            </a>
+          )}
+          {document.canCreateVersion && (
+            <Button
+              variant={document.status === 'toCorrect' ? 'primary' : 'secondary'}
+              loading={nextVersion.isPending}
+              onClick={createVersion}
+            >
+              <FilePlus2 className="size-4" aria-hidden />
+              {document.status === 'toCorrect'
+                ? t('documents.actions.startCorrection')
+                : t('documents.actions.newVersion')}
+            </Button>
+          )}
+        </div>
+      )}
+      {nextVersion.error && <Alert tone="danger">{errorMessage(nextVersion.error)}</Alert>}
+
+      {signature && <SignatureReceipt signature={signature} />}
+
+      {!signature && (
+        <div className="space-y-1">
+          <h2 className="text-2xl font-semibold">{t('documents.preview.title')}</h2>
+          <p className="text-sm text-muted">{t('documents.preview.hint')}</p>
+        </div>
+      )}
+      <DocumentPaper
+        organisationName={organisationName}
+        title={document.title}
+        sections={toPaper(document.sections)}
+        signature={
+          signature
+            ? { info: signature, imageUrl: signatureImageUrl(document.id, document.version) }
+            : undefined
+        }
+      />
+
+      {document.status === 'ready' && (
+        <>
+          <Alert title={t('documents.ready.title')}>{t('documents.ready.description')}</Alert>
+          {reopen.error && <Alert tone="danger">{errorMessage(reopen.error)}</Alert>}
+          {/* Pas encore signé : on retouche la même version. */}
+          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <Button
+              variant="secondary"
+              loading={reopen.isPending}
+              onClick={() => reopen.mutate(undefined, { onSuccess: onReopened })}
+            >
+              <PenSquare className="size-4" aria-hidden />
+              {t('documents.actions.backToDraft')}
+            </Button>
+            <Link to={signDocumentPath(document.id)} className={buttonClasses()}>
+              <PenLine className="size-4" aria-hidden />
+              {t('documents.actions.sign')}
+            </Link>
+          </div>
+        </>
+      )}
+    </>
   );
 }
 

@@ -42,15 +42,15 @@ export const adminOrganisationPath = (id: number | string) => `/admin/organisati
 /** Démarrer un document d'un type donné (maquettes 07 à 10), ex. /app/documents/nouveau/dpj. */
 export const newDocumentPath = (type: string) => `${ROUTES.newDocument}/${type.toLowerCase()}`;
 
-/** Page d'un document (maquettes 11 à 16, 21). `state` : état de démo à afficher. */
-export const documentPath = (id: number | string, state?: string) =>
-  `${ROUTES.documents}/${id}${state ? `?etat=${state}` : ''}`;
+/** Page d'un document (maquettes 11 à 16, 21). */
+export const documentPath = (id: number | string) => `${ROUTES.documents}/${id}`;
 
 /** Examen d'une soumission par le SG (maquettes 19, 20, 22). */
 export const reviewPath = (id: number | string) => `${ROUTES.toValidate}/${id}`;
 
-/** Version archivée d'un document (maquette 24). */
-export const archivePath = (id: number | string) => `${ROUTES.archives}/${id}`;
+/** Version archivée d'un document (maquette 24). Sans `version` : la dernière archivée. */
+export const archivePath = (id: number | string, version?: number) =>
+  `${ROUTES.archives}/${id}${version ? `?version=${version}` : ''}`;
 
 /** Signature d'un document (maquette 15). */
 export const signDocumentPath = (id: number | string) => `${ROUTES.documents}/${id}/signer`;

@@ -2,16 +2,15 @@ import { FileText } from 'lucide-react';
 import { Fragment } from 'react';
 import { t } from '@/locales';
 import { cn } from '@/shared/lib/cn';
-import type { SignatureInfo } from '../demo';
-import { TO_COMPLETE_PATTERN, type DocumentSection } from '../types';
+import { TO_COMPLETE_PATTERN, type DocumentSection, type SignatureInfo } from '../types';
 import { SignatureBlock } from './SignatureBlock';
 
 interface DocumentPaperProps {
   organisationName: string;
   title: string;
   sections: DocumentSection[];
-  /** Version signée : le bloc de signature est apposé en fin de document. */
-  signature?: SignatureInfo;
+  /** Version signée : le bloc de signature (et son tracé) est apposé en fin de document. */
+  signature?: { info: SignatureInfo; imageUrl: string };
   className?: string;
 }
 
@@ -40,15 +39,15 @@ export function DocumentPaper({
         <h2 className="border-b border-paper-border pb-4 text-3xl font-semibold text-paper-heading md:text-4xl">
           {title}
         </h2>
-        {sections.map((section) => (
-          <section key={section.title} className="space-y-1.5">
+        {sections.map((section, index) => (
+          <section key={index} className="space-y-1.5">
             <h3 className="text-xl font-semibold text-paper-heading">{section.title}</h3>
             <p className="font-serif text-[0.95rem] leading-relaxed whitespace-pre-line">
               <HighlightedText text={section.text} />
             </p>
           </section>
         ))}
-        {signature && <SignatureBlock signature={signature} />}
+        {signature && <SignatureBlock signature={signature.info} imageUrl={signature.imageUrl} />}
       </div>
       <figcaption className="px-1 text-xs text-muted">{t('documents.preview.hint')}</figcaption>
     </figure>
