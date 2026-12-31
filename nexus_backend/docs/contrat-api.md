@@ -210,6 +210,28 @@ Désactiver une organisation déjà désactivée (ou réactiver une organisation
 - `sgEmail` : ne doit appartenir à aucun compte NEXUS existant.
 - Suppression : l'espace et ses comptes disparaissent, les données restent en base. Le code et les adresses e-mail redeviennent disponibles. Aucune route ne permet de revenir en arrière.
 
+### Super Admin : modèles généraux (lot 8)
+
+Un **modèle** est un fichier YAML, commun à toutes les organisations, qui fixe pour un type de document le questionnaire, les rubriques et les consignes de rédaction. Il est publié par le Super Admin (**403** pour tout autre compte). Le **gabarit**, lui, est le Word de sortie propre à chaque organisation (voir lot 3).
+
+| Route | Corps envoyé | Succès | Erreurs propres à la route |
+| --- | --- | --- | --- |
+| `GET /admin/models` | | 200 `GeneralModel[]` : toutes les versions, par type puis de la plus récente à la plus ancienne | |
+| `POST /admin/models` | fichier YAML brut (`X-File-Name`, voir « Envoi de fichiers ») | 201 `GeneralModelDetail`, nouvelle version **active** de son type | 413 `file_too_large` (200 Ko), 422 `file_empty`, 422 `model_invalid` (YAML illisible, pas en UTF-8, ou contenu refusé ; le message dit où : « Rubrique « x » : … », « Question « DP-01 » : … », « ligne N ») ; 409 `model_conflict` (deux envois simultanés) |
+| `GET /admin/models/{id}` | | 200 `GeneralModelDetail` | 404 `model_not_found` |
+| `GET /admin/models/{id}/source` | | 200 `application/yaml`, le fichier tel qu'il a été déposé (`attachment`) | 404 |
+| `POST /admin/models/{id}/activate` | | 200 `GeneralModelDetail` ; les autres versions du type deviennent inactives | 404 |
+| `DELETE /admin/models/{id}` | | 204 ; si c'était la version active, la plus récente des autres reprend sa place | 404 ; 409 `model_in_use` (un document l'utilise) |
+
+- Le type vient du fichier lui-même (`document_type` : `document_projet`, `rapport_commission`, `rapport_projet`, `procuration`), pas de la route. Modifier un modèle = télécharger son YAML, le corriger, le téléverser : c'est une nouvelle version.
+- Les documents déjà créés gardent la version de modèle avec laquelle ils ont été créés.
+- Au déploiement, `python -m app.seeders` publie les fichiers de `app/seeders/general_models/` pour chaque type qui n'a pas encore de modèle actif ; une version publiée depuis l'interface n'est jamais remplacée.
+- Champs non pris en charge : `show_if` doit être `null` (refusé sinon) ; `evaluate` est gardé mais ignoré ; `word_template` est ignoré (le gabarit appartient à l'organisation).
+
+`GeneralModel` : `{ id, documentType, version, title, fileName, modelVersion, isActive, inUse, sections, questions, createdAt }` (`sections` et `questions` sont des nombres ; pour la procuration, `questions` compte ses champs). `GeneralModelDetail` ajoute `source` (le YAML), `sectionList: [{ code, numbering, title, required }]`, `questionList: [{ code, text, answerType, required }]` et `fixedText` (procuration, sinon `null`).
+
+Journal : `model.published`, `model.activated`, `model.deleted`.
+
 ### Configuration de l'organisation (lot 3)
 
 Lecture : tout membre de l'organisation. Écriture : SG seulement (**403** sinon). Le Super Admin n'a pas d'organisation : **403** partout. Un identifiant appartenant à une autre organisation répond **404**, comme s'il n'existait pas.
@@ -229,10 +251,10 @@ Lecture : tout membre de l'organisation. Écriture : SG seulement (**403** sinon
 | `POST /mandates/{id}/activate` | | 200 `Mandate`, les autres mandats deviennent inactifs | 404 `mandate_not_found` |
 | `GET /mandates/{id}/commissions` | | 200 `{ id, name }[]`, dans l'ordre d'affichage | 404 `mandate_not_found` |
 | `PUT /mandates/{id}/commissions` | `{ commissions: [{ id?, name }] }` (60 au plus) | 200 la liste enregistrée | 422 sur `commissions.{i}.name` (doublon, majuscules ignorées) ou `commissions.{i}.id` (inconnu) ; 409 `commission_in_use` |
-| `GET /templates` | | 200 `TemplateSlot[]` : DPJ, RMC, RPJ, PRO, chacun avec son modèle actif ou `null` | |
+| `GET /templates` | | 200 `TemplateSlot[]` : DPJ, RMC, RPJ, PRO, chacun avec son gabarit actif ou `null` | |
 | `GET /templates/{id}` | | 200 `Template` (toute version, même inactive) | 404 `template_not_found` |
 | `POST /templates/files` | fichier Word brut | 201 `{ fileId, fileName }` | 413 `file_too_large` (10 Mo), 422 `template_invalid` (pas un .docx, ou sans `{{corps}}`), 422 `file_empty` |
-| `POST /templates` | `{ documentType, title, fileId?, questions? }` | 201 `Template`, nouvelle version active | 422 sur `fileId` (inconnu, ou aucun fichier à reprendre), `questions` ; 409 `template_conflict` (deux envois simultanés) |
+| `POST /templates` | `{ documentType, title, fileId? }` | 201 `Template`, nouvelle version active du gabarit | 422 sur `fileId` (inconnu, ou aucun fichier à reprendre) ; 409 `template_conflict` (deux envois simultanés) |
 | `GET /onboarding` | | 200 `OnboardingState` | |
 | `POST /onboarding/complete` | | 200 `OnboardingState` ; sans effet si déjà terminé | 409 `onboarding_incomplete` |
 
@@ -252,25 +274,19 @@ Enregistrer les commissions remplace toute la liste du mandat : une commission a
 
 `Mandate` : `{ id, name, code, startDate, endDate, isActive, commissionCount }`. `code` est le code de référence calculé à partir du nom (« 2026-2027 » et « 2026 2027 » donnent le même code, d'où le refus).
 
-`Template` :
+`Template` (un gabarit) :
 
 ```json
 {
   "id": 7, "documentType": "DPJ", "version": 2, "title": "Fiche projet",
-  "fileName": "fiche-projet.docx", "createdAt": "2026-12-26T10:00:00Z",
-  "questions": [
-    { "section": "Idée du projet", "key": "idee", "label": "Quelle est l'idée ?", "answerType": "long", "required": true }
-  ]
+  "fileName": "fiche-projet.docx", "createdAt": "2026-12-26T10:00:00Z"
 }
 ```
 
 - `fileId` absent : la nouvelle version garde le fichier de la version active.
-- `questions` absent : celles de la version active, sinon les questions par défaut du type (décision D5).
-- La procuration (PRO) n'a jamais de questions ; les autres types en ont au moins une.
-- `key` : minuscules, chiffres et `_`, commence par une lettre, unique dans le modèle.
-- `answerType` : `short`, `long`, `number`, `date`.
+- Depuis le lot 8, un gabarit n'a plus de questions : elles viennent du modèle général (D10).
 
-`OnboardingState` : `{ completed, step, hasActiveMandate, commissions, templates, members }`. `step` vaut `identite` sans mandat actif, `commissions` sans commission dans le mandat actif, sinon `modeles`. Terminer exige un mandat actif et au moins une commission ; modèles et membres peuvent attendre. `members` compte les comptes non désactivés autres que les SG.
+`OnboardingState` : `{ completed, step, hasActiveMandate, commissions, templates, members }`. `step` vaut `identite` sans mandat actif, `commissions` sans commission dans le mandat actif, sinon `gabarits`. Terminer exige un mandat actif et au moins une commission ; gabarits et membres peuvent attendre. `members` compte les comptes non désactivés autres que les SG.
 
 ### Membres et affectations (lot 4)
 
@@ -324,11 +340,11 @@ Un compte ne voit et ne modifie que **ses** documents : celui d'un autre membre 
 | --- | --- | --- | --- |
 | `GET /documents?type=&search=` | | 200 `DocumentSummary[]`, le plus récemment modifié en premier ; `search` cherche chaque mot dans le titre | |
 | `GET /documents/projects` | | 200 `{ id, title }[]` : DPJ du compte, à choisir pour un RPJ | |
-| `GET /documents/templates` | | 200 `{ documentType, version, title }[]` : modèles actifs, tout membre | |
-| `POST /documents` | voir « Contexte » | 201 `DocumentDetail`, version 1 en `draft` | 403 `forbidden` (rôle) ; 409 `onboarding_incomplete`, `no_active_mandate`, `template_missing`, `report_exists` ; 422 sur le champ concerné |
+| `GET /documents/templates` | | 200 `{ documentType, version, title, modelVersion }[]` : gabarits actifs, tout membre ; `modelVersion` `null` si aucun modèle n'est publié pour ce type | |
+| `POST /documents` | voir « Contexte » | 201 `DocumentDetail`, version 1 en `draft` | 403 `forbidden` (rôle) ; 409 `onboarding_incomplete`, `no_active_mandate`, `model_missing` (aucun modèle publié), `template_missing` (aucun gabarit), `report_exists` ; 422 sur le champ concerné |
 | `GET /documents/{id}` | | 200 `DocumentDetail` | |
-| `PUT /documents/{id}/answers` | `{ answers: [{ key, value }] }` | 200 `DocumentDetail` ; seules les réponses envoyées changent, une valeur vide ou `null` efface la réponse | 409 `document_locked` ; 422 sur `answers.{i}.key` ou `answers.{i}.value` |
-| `POST /documents/{id}/draft` | | 200 `DocumentDetail` avec ses `sections` | 409 `document_locked` |
+| `PUT /documents/{id}/answers` | `{ answers: [{ code, value }] }` | 200 `DocumentDetail` ; seules les réponses envoyées changent, une valeur vide ou `null` efface la réponse | 409 `document_locked` ; 422 sur `answers.{i}.code` ou `answers.{i}.value` (tableau : `answers.{i}.value.{ligne}.{colonne}`) |
+| `POST /documents/{id}/draft` | | 200 `DocumentDetail` avec ses `sections`, rédigées par l'IA | 409 `document_locked` ; 422 sur `answers.{CODE}` (question obligatoire sans réponse, ou trop courte) ; 503 `ai_unavailable` |
 | `PUT /documents/{id}/sections` | `{ sections: [{ position, body }] }` | 200 `DocumentDetail` | 409 `document_locked`, `draft_missing` ; 422 sur `sections.{i}.position` ou `.body` |
 | `POST /documents/{id}/validate` | | 200 `DocumentDetail` en `ready` | 409 `document_locked`, `draft_missing` |
 | `POST /documents/{id}/reopen` | | 200 `DocumentDetail` en `draft` ; sans effet s'il y est déjà | 409 `document_locked` (version signée) |
@@ -344,23 +360,31 @@ Un compte ne voit et ne modifie que **ses** documents : celui d'un autre membre 
 
 - `PRO` est refusé (422 sur `documentType`) : la procuration n'est jamais enregistrée.
 - Un seul rapport mensuel par commission et par mois (**409** `report_exists`, avec le mois dans le message).
-- Le document est rattaché au mandat actif et au **modèle actif du type, figé** : une nouvelle version du modèle ne change pas les documents existants.
+- Le document est rattaché au mandat actif, au **modèle général actif** et au **gabarit actif** du type, tous deux **figés** : une nouvelle version de l'un ou de l'autre ne change pas les documents existants.
+- DPJ : le titre saisi devient la réponse de la question marquée `project_title` ; modifier cette réponse renomme le document (RPJ : « Bilan · réponse »).
+- RPJ : les réponses des questions `prefill_from` sont recopiées depuis la version en cours du DPJ choisi (`prefilled: true`). Pour un tableau, seules les colonnes communes sont reprises.
 
-**Réponses** : contrôlées selon le type de la question.
+**Réponses** : identifiées par le `code` de la question du modèle (ex. `DP-02`), contrôlées selon son `answerType`.
 
-| `answerType` | Règle |
-| --- | --- |
-| `short` | une ligne, 500 caractères au plus |
-| `long` | 10 000 caractères au plus |
-| `number` | nombre, espaces acceptés (« 150 000 »), virgule ou point décimal |
-| `date` | date ISO `AAAA-MM-JJ` |
+| `answerType` | Valeur | Règle |
+| --- | --- | --- |
+| `text_short` | texte | une ligne, 500 caractères au plus |
+| `text_long` | texte | 10 000 caractères au plus |
+| `number` | texte | nombre, espaces acceptés (« 150 000 »), virgule ou point décimal |
+| `date` | texte | date ISO `AAAA-MM-JJ` |
+| `time` | texte | `HH:MM` ; « 9h » devient « 09:00 » |
+| `table` | `[{ colonne: valeur }]` | colonnes du modèle seulement, lignes vides retirées, 50 lignes au plus, 500 caractères par cellule, chaque cellule contrôlée selon le type de sa colonne |
 
-**Rédaction du brouillon** (décision D6, sans IA) : une partie par rubrique (`section` des questions), dans l'ordre des questions, titrée « I. Rubrique », « II. … ». Le corps reprend les réponses, une par ligne.
-- Réponse obligatoire manquante : « [à compléter : libellé de la question] ».
-- Réponse facultative vide : omise. Une rubrique sans aucune réponse facultative reste vide.
-- Dates écrites en toutes lettres (« 1 mars 2027 »).
+Une question peut demander un minimum (`minChars`) : il n'est vérifié qu'au moment de la rédaction.
 
-**Corrections de l'auteur** : les titres sont verrouillés (un `title` envoyé est ignoré), seul `body` change. Rédiger à nouveau après avoir changé des réponses réécrit seulement les parties que l'auteur n'a pas corrigées : `edited: true` marque celles qui sont gardées.
+**Rédaction du brouillon par IA** (décision D9, remplace D6) :
+- Refusée (**422**, une erreur par question sur `answers.{CODE}`) tant qu'une question obligatoire est sans réponse (« Cette question est obligatoire. ») ou trop courte (« N caractères au minimum. »).
+- Une rubrique par `section` du modèle, titrée « I. Titre » (ou le titre seul sans numérotation). Une rubrique facultative sans aucune réponse est omise.
+- Le texte est rédigé par Claude (`ANTHROPIC_MODEL`, `claude-sonnet-5-6` par défaut) en un seul appel, en sortie JSON structurée (une clé par code de rubrique), selon la consigne et le nombre de mots maximal de chaque rubrique. Les réponses sont des données : rien n'est inventé ; une information manquante devient « [à compléter : …] ».
+- Les tableaux ne passent pas par l'IA : ils sont recopiés des réponses, sous le texte de la rubrique qu'ils alimentent (`max_words: 0` : rubrique faite seulement de tableaux).
+- **503** `ai_unavailable` si la clé n'est pas configurée, si le service est indisponible ou s'il refuse la demande ; rien n'est modifié.
+
+**Corrections de l'auteur** : les titres sont verrouillés (un `title` envoyé est ignoré), seul `body` change. Rédiger à nouveau après avoir changé des réponses réécrit seulement les rubriques que l'auteur n'a pas corrigées (l'IA n'est appelée que pour elles) : `edited: true` marque celles qui sont gardées. Une rubrique corrigée reste même si elle n'a plus de réponse.
 
 **Statuts** : `draft` (questionnaire, puis texte rédigé) → `validate` → `ready` (texte figé : ni réponses, ni texte, ni rédaction, **409** `document_locked`) → `reopen` → `draft`. La suite (signature, décision, version suivante) est décrite au lot 6.
 
@@ -375,15 +399,25 @@ Un compte ne voit et ne modifie que **ses** documents : celui d'un autre membre 
   "mandate": { "id": 2, "name": "2026" }, "commission": { "id": 5, "name": "Formation" }, "project": null,
   "plannedDate": "2027-03-01", "periodMonth": null, "periodLabel": null,
   "template": { "id": 3, "documentType": "DPJ", "version": 1, "title": "Fiche projet" },
+  "model": { "id": 1, "documentType": "DPJ", "version": 1, "title": "Fiche de projet" },
   "questions": [
-    { "key": "idee", "section": "Présentation", "label": "Quelle est l'idée du projet ?", "answerType": "long", "required": true, "value": "Un jardin partagé." }
+    { "code": "DP-02", "text": "Quelle est l'idée du projet ?", "help": "…", "section": "Résumé du projet", "answerType": "text_long", "required": true, "minChars": 80, "columns": [], "prefilled": false, "value": "Un jardin partagé…" },
+    { "code": "DP-10", "text": "Budget", "help": "", "section": "Budget", "answerType": "table", "required": true, "minChars": null,
+      "columns": [{ "code": "poste", "label": "Poste", "type": "text_short" }, { "code": "montant", "label": "Montant", "type": "number" }],
+      "prefilled": false, "value": [{ "poste": "Bois", "montant": "150000" }] }
   ],
-  "sections": [{ "position": 0, "title": "I. Présentation", "body": "Un jardin partagé.", "edited": false }],
+  "sections": [
+    { "position": 0, "code": "resume", "title": "I. Résumé du projet", "body": "Texte rédigé…", "edited": false, "style": "normal", "tables": [] },
+    { "position": 4, "code": "budget", "title": "V. Budget", "body": "", "edited": false, "style": "normal",
+      "tables": [{ "question": "Budget", "columns": ["Poste", "Montant"], "numeric": [false, true], "rows": [["Bois", "150 000"]] }] }
+  ],
   "draftValidatedAt": null,
-  "versions": [{ "version": 1, "status": "draft", "templateVersion": 1, "createdAt": "2026-12-26T10:00:00Z", "draftValidatedAt": null }],
+  "versions": [{ "version": 1, "status": "draft", "templateVersion": 1, "modelVersion": 1, "createdAt": "2026-12-26T10:00:00Z", "draftValidatedAt": null }],
   "canDelete": true
 }
 ```
+
+`style` vaut `normal` ou `list` (un élément par ligne). La même forme `sections` est renvoyée par `/submissions` et `/archives`.
 
 Journal : `document.created`, `document.draft_validated`, `document.reopened`, `document.deleted`.
 
@@ -462,11 +496,12 @@ Une version qu'un compte ne peut pas lire répond **404**, comme si elle n'exist
 
 #### Word généré
 
-Le Word signé est construit à partir du **modèle figé** de la version. Balises reconnues dans le corps du document, les en-têtes et les pieds de page (Word peut les découper en plusieurs morceaux, elles sont quand même reconnues) :
+Le Word signé est construit à partir du **gabarit figé** de la version. Balises reconnues dans le corps du document, les en-têtes et les pieds de page (Word peut les découper en plusieurs morceaux, elles sont quand même reconnues) :
 
 | Balise | Remplacée par |
 | --- | --- |
-| `{{corps}}` (obligatoire) | les parties du texte validé : titre en gras, puis un paragraphe par ligne, avec la mise en forme du paragraphe de la balise |
+| `{{corps}}` (obligatoire) | les rubriques du texte validé : titre en gras, puis un paragraphe par ligne (« • » pour une rubrique en liste), puis ses tableaux (bordures, ligne d'en-tête grise répétée, nombres alignés à droite), avec la mise en forme du paragraphe de la balise |
+| `{{<word_block>}}` (facultatif) | la rubrique dont le `word_block` du modèle porte ce nom, placée là au lieu de `{{corps}}` (D12) |
 | `{{titre}}`, `{{organisation}}`, `{{mandat}}`, `{{commission}}`, `{{version}}` | le contexte du document |
 | `{{reference}}`, `{{code}}`, `{{date}}`, `{{signataire}}`, `{{fonction}}` | la signature (`{{date}}` en toutes lettres) |
 | `{{signature}}` | le bloc de signature : « Signé par… », référence, code, lien de vérification et tracé (corps du document seulement) |
@@ -481,11 +516,12 @@ Journal : `document.signed` (avec la référence et le code), `document.version_
 
 | Route | Corps envoyé | Succès | Erreurs propres à la route |
 | --- | --- | --- | --- |
-| `POST /proxies` | `{ beneficiaryId, meeting, meetingDate, place?, scope? }` | 200 le Word (`attachment`, nom `procuration-AAAA-MM-JJ.docx`, date de la réunion) | 409 `template_missing` (aucun modèle PRO actif), `onboarding_incomplete` ; 422 sur `beneficiaryId`, `meeting`, `meetingDate` ; 409 `template_invalid` |
+| `GET /proxies/model` | | 200 `{ version, fields: QuestionAnswer[], fixedText }` : les champs du modèle PRO actif | 409 `model_missing` |
+| `POST /proxies` | `{ values: { code: valeur } }` | 200 le Word (`attachment`, nom `procuration-AAAA-MM-JJ.docx`, date du jour) | 409 `onboarding_incomplete`, `model_missing`, `template_missing` (aucun gabarit PRO), `template_invalid` ; 422 sur `values.<code>` |
 
-- **Rien n'est enregistré** comme document : ni référence, ni code, ni signature. Seul le journal garde `proxy.generated` (bénéficiaire, réunion, date). La procuration se signe à la main.
-- `beneficiaryId` : un membre **actif** de la même organisation, autre que soi (422 sinon). `meeting` : 150 caractères au plus ; si l'organisation a des types de réunion, il doit en être un (422). `meetingDate` : aujourd'hui ou plus tard (422). `place` : 150 caractères au plus. `scope` (« Étendue du pouvoir ») : 1 000 caractères au plus.
-- Le Word est construit à partir du modèle PRO actif, avec les mêmes règles que le Word signé (`{{corps}}` obligatoire). `{{corps}}` reçoit le texte de la procuration et les lignes « Bon pour pouvoir » / « Bon pour acceptation du pouvoir ». Balises propres : `{{mandant}}`, `{{mandataire}}`, `{{reunion}}`, `{{date_reunion}}`, `{{lieu}}`, `{{pouvoirs}}`, `{{date}}` (date du jour en toutes lettres). `{{version}}` et les balises de signature sont vides.
+- **Rien n'est enregistré** comme document : ni référence, ni code, ni signature. Le journal `proxy.generated` ne garde que la liste des codes remplis, aucune valeur personnelle. La procuration se signe à la main.
+- Les champs viennent du modèle (`fields` du YAML, types `text_short`, `date`, `time`) : par exemple `beneficiaire_nom`, `beneficiaire_prenoms`, `beneficiaire_poste`, `evenement`, `date_evenement`, `heure_evenement`, `lieu_evenement`, `lieu_etablissement`. Un code inconnu est refusé (« Ce champ n'existe pas dans le modèle. »), un champ obligatoire vide aussi.
+- Le Word est construit à partir du gabarit PRO actif. Chaque champ a sa balise (`{{beneficiaire_nom}}`, …, valeur mise en forme : date en toutes lettres, « 15 h 30 ») ; les balises système sont `{{organisation}}`, `{{mandant}}`, `{{mandant_nom}}`, `{{mandant_prenoms}}`, `{{fonction}}`, `{{date}}` ; `{{organisation_coordonnees}}` reste vide (aucun champ ne la renseigne encore). `{{corps}}` reçoit les champs sans balise dans le gabarit (« Libellé valeur »), puis le texte fixe du modèle, où `{meta.organisation}` est remplacé.
 - En cas d'erreur, la réponse reste du JSON `{ detail, code }` : le frontend, qui attend un fichier (`responseType: "blob"`), la relit avant d'en tirer l'`ApiError`.
 
 #### Vérification publique (sans connexion)
@@ -523,7 +559,7 @@ Le fichier est envoyé **tel quel** comme corps de la requête, sans formulaire 
 | `X-File-Name` | nom d'origine, encodé avec `encodeURIComponent` ; facultatif |
 | `X-CSRF-Token` | comme toute écriture |
 
-La taille est contrôlée pendant la lecture (**413** `file_too_large` au-delà de la limite), puis le contenu réel est vérifié : l'extension et le `Content-Type` ne suffisent pas. Les fichiers vont sur Cloudinary si les trois clés `CLOUDINARY_*` sont remplies. Les logos sont publics, les modèles Word en accès protégé. Sinon, hors production, ils vont dans le dossier `STORAGE_DIR`. En production sans Cloudinary : **503** `storage_unavailable`. Si Cloudinary refuse ou ne répond pas : **502** `storage_failed`.
+La taille est contrôlée pendant la lecture (**413** `file_too_large` au-delà de la limite), puis le contenu réel est vérifié : l'extension et le `Content-Type` ne suffisent pas. Les fichiers vont sur Cloudinary si les trois clés `CLOUDINARY_*` sont remplies. Les logos sont publics, les gabarits Word en accès protégé. Les modèles YAML (Super Admin) ne vont pas dans le stockage : leur texte est enregistré en base. Sinon, hors production, ils vont dans le dossier `STORAGE_DIR`. En production sans Cloudinary : **503** `storage_unavailable`. Si Cloudinary refuse ou ne répond pas : **502** `storage_failed`.
 
 ## 3. Protéger une nouvelle route
 

@@ -1,6 +1,6 @@
 # NEXUS : plan des tâches backend
 
-> Statut : **validé** le 17 décembre 2026. Lots 0 à 7 terminés ; lots 8 et 9 validés le 31 décembre 2026 ; en cours : lot 8.
+> Statut : **validé** le 17 décembre 2026. Lots 0 à 7 terminés ; lots 8 et 9 validés le 31 décembre 2026 ; lot 8 écrit (vérifications sur la base en attente, voir le lot) ; ensuite : lot 9.
 > Compte rendu de chaque lot : dossier `rapports/` à la racine du projet.
 > Références : [architecture-bdd.md](./architecture-bdd.md) (schéma), [contrat-api.md](./contrat-api.md) (contrat avec le frontend).
 
@@ -136,17 +136,19 @@ Chaque lot livre des routes testées **et** les écrans correspondants branchés
 
 Vocabulaire : le **modèle** décrit le questionnaire et les rubriques d'un type de document ; il est commun à toutes les organisations et géré par le Super Admin. Le **gabarit** est le Word de sortie propre à chaque organisation (ancien « modèle Word »).
 
-- [ ] Table `general_models` : type, version, source YAML, définition lue (JSONB), actif ; une version utilisée par un document n'est jamais modifiée
-- [ ] Lecture et contrôle du YAML : rubriques, questions (`text_short`, `text_long`, `number`, `date`, `time`, `table` avec colonnes), `feeds` vers des rubriques existantes, codes uniques, `prefill_from`, champs et texte fixe de la procuration ; message précis sur la ligne en erreur
-- [ ] Seeder : charge les 4 fichiers de `app/seeders/general_models/`
-- [ ] Super Admin : lister, téléverser (nouvelle version), remplacer, supprimer (refusé si un document l'utilise, comme D4), télécharger le YAML
-- [ ] Gabarits : le Word seul, sans questions ; renommage « modèle » → « gabarit » dans l'espace de l'organisation et l'onboarding
-- [ ] Documents : version du modèle figée à la création ; réponses rangées par code de question ; tableaux enregistrés en JSON
-- [ ] Questionnaire : aide (`help`), longueur minimale (`min_chars`), tableaux (lignes ajoutées et retirées), heure, pré-remplissage du RPJ depuis le DPJ du projet (`prefill_from`), titre du projet (`project_title`)
-- [ ] Brouillon rédigé par Claude Sonnet 5.6 (D9) : une requête par document, réponse structurée par rubrique, mentions « [à compléter : …] » si une réponse obligatoire manque ; message clair si l'IA est indisponible
-- [ ] Word : numérotation et titres du modèle, tableaux rendus en vrais tableaux Word, placement par bloc (D12)
-- [ ] Procuration (D10) : formulaire et Word construits à partir des `fields` et du `fixed_text`
-- [ ] Frontend : page « Modèles » de l'espace Super Admin, onglet « Gabarits », questionnaire étendu
+- [x] Table `general_models` : type, version, source YAML, définition lue (JSONB), actif ; une version utilisée par un document n'est jamais modifiée
+- [x] Lecture et contrôle du YAML : rubriques, questions (`text_short`, `text_long`, `number`, `date`, `time`, `table` avec colonnes), `feeds` vers des rubriques existantes, codes uniques, `prefill_from`, champs et texte fixe de la procuration ; message précis sur la ligne en erreur
+- [x] Seeder : charge les 4 fichiers de `app/seeders/general_models/`
+- [x] Super Admin : lister, téléverser (nouvelle version), remplacer, supprimer (refusé si un document l'utilise, comme D4), télécharger le YAML
+- [x] Gabarits : le Word seul, sans questions ; renommage « modèle » → « gabarit » dans l'espace de l'organisation et l'onboarding
+- [x] Documents : version du modèle figée à la création ; réponses rangées par code de question ; tableaux enregistrés en JSON
+- [x] Questionnaire : aide (`help`), longueur minimale (`min_chars`), tableaux (lignes ajoutées et retirées), heure, pré-remplissage du RPJ depuis le DPJ du projet (`prefill_from`), titre du projet (`project_title`)
+- [x] Brouillon rédigé par Claude Sonnet 5.6 (D9) : une requête par document, réponse structurée par rubrique, rédaction refusée tant qu'une réponse obligatoire manque ou est trop courte, « [à compléter : …] » seulement pour une information absente des réponses ; message clair si l'IA est indisponible (503)
+- [x] Word : numérotation et titres du modèle, tableaux rendus en vrais tableaux Word, placement par bloc (D12)
+- [x] Procuration (D10) : formulaire et Word construits à partir des `fields` et du `fixed_text`
+- [x] Frontend : page « Modèles » de l'espace Super Admin, onglet « Gabarits », questionnaire étendu
+
+Reste à faire (31 décembre 2026) : appliquer la migration et le seeder à la base de dev, relancer toute la suite pytest, contrôle E2E (PostgreSQL arrêté au moment de la fin du lot), premier appel réel à l'API Anthropic.
 
 **Terminé quand** : le Super Admin remplace le modèle RMC, un nouveau RMC suit ce modèle, et l'ancien garde le sien jusqu'à la signature.
 

@@ -16,7 +16,7 @@ erDiagram
     organisations ||--o{ meeting_types : ""
     organisations ||--o{ document_templates : ""
     organisations ||--o{ files : ""
-    document_templates ||--o{ template_questions : ""
+    users ||--o{ general_models : "Super Admin"
     mandates ||--o{ commissions : ""
     mandates ||--o{ project_lead_assignments : ""
     users |o--o{ commissions : "officier"
@@ -29,7 +29,8 @@ erDiagram
     users ||--o{ documents : "auteur"
     commissions |o--o{ documents : ""
     documents ||--o{ document_versions : ""
-    document_templates ||--o{ document_versions : "modèle figé"
+    document_templates ||--o{ document_versions : "gabarit figé"
+    general_models ||--o{ document_versions : "modèle figé"
     document_versions ||--o{ document_answers : ""
     document_versions ||--o{ document_sections : ""
     document_versions ||--o| signatures : ""
@@ -39,7 +40,8 @@ erDiagram
 | Bloc | Tables |
 | --- | --- |
 | Comptes et accès | `organisations`, `users`, `user_tokens`, `sessions` |
-| Configuration (onboarding) | `mandates`, `commissions`, `project_lead_assignments`, `meeting_types`, `document_templates`, `template_questions` |
+| Modèles généraux (Super Admin) | `general_models` |
+| Configuration (onboarding) | `mandates`, `commissions`, `project_lead_assignments`, `meeting_types`, `document_templates` |
 | Documents | `documents`, `reference_counters`, `document_versions`, `document_answers`, `document_sections`, `signatures`, `reviews` |
 | Fichiers et traçabilité | `files`, `audit_logs` |
 
@@ -56,7 +58,7 @@ erDiagram
 
    Au changement de mandat, Officiers et DP perdent donc leur rôle d'eux-mêmes.
 2. **Les commissions appartiennent à un mandat.** Chaque SG crée les siennes : leur nombre et leurs noms varient selon l'organisation et le mandat. L'officier est une colonne de la commission (un officier par commission, un officier peut en tenir plusieurs).
-3. **Onboarding.** À la création de l'organisation, le SG configure son espace : identité, mandat, commissions, modèles (gabarits), membres. `organisations.onboarding_completed_at` reste null tant que ce n'est pas terminé ; l'étape en cours se déduit des données déjà saisies.
+3. **Onboarding.** À la création de l'organisation, le SG configure son espace : identité, mandat, commissions, gabarits Word, membres. `organisations.onboarding_completed_at` reste null tant que ce n'est pas terminé ; l'étape en cours se déduit des données déjà saisies.
 4. **Un document a plusieurs versions.** Le document porte le type, le titre, le contexte et la référence ; chaque version porte les réponses, le texte, la signature et la décision du SG. Une correction demandée ⇒ nouvelle version.
 5. **Une version signée est figée** : nom et fonction du signataire, empreinte SHA-256 et code de vérification sont copiés à la signature, jamais recalculés.
 6. **Suppressions.**
@@ -136,7 +138,22 @@ erDiagram
 | is_active | boolean | un seul actif par `(organisation_id, document_type)` |
 | created_by_id | FK `users` | |
 
-**`template_questions`** : `template_id` (cascade), `position` et `key` (uniques par modèle), `section`, `label`, `answer_type` (`short`, `long`, `number`, `date`), `required`.
+La table `template_questions` et l'enum `answer_type` ont été supprimés au lot 8 (migration `c7e1a2b4d6f8`) : les questions viennent du modèle général.
+
+**`general_models`** (modèles YAML, communs à toutes les organisations, lot 8)
+
+| Colonne | Type | Remarques |
+| --- | --- | --- |
+| document_type | enum `document_type` | déduit du `document_type` du fichier |
+| version | int | unique `(document_type, version)` |
+| title | varchar | |
+| file_name | varchar | nom du fichier déposé |
+| source | text | le YAML tel quel (téléchargeable, à modifier puis redéposer) |
+| definition | jsonb | le YAML lu et contrôlé : rubriques, questions, texte fixe |
+| is_active | boolean | un seul actif par type (index unique partiel `uq_general_models_one_active`) |
+| created_by_id | FK `users`, null | null pour les modèles publiés par le seeder |
+
+Une version utilisée par un document (`document_versions.model_id`) ne peut pas être supprimée.
 
 ### 3.3 Documents
 
@@ -166,12 +183,12 @@ Index : `(organisation_id, status)`, `(author_id, updated_at DESC)`, `mandate_id
 - `<ANNÉE>` est l'année de la signature ; `<NUMÉRO>` a au moins 3 chiffres.
 - Deux mandats d'une organisation ne doivent pas donner le même code (ex. « 2025-2026 » et « 2025 / 2026 ») : à refuser à la création du mandat. En dernier recours, l'unicité de `documents.reference` bloque tout doublon.
 
-**`document_versions`** : `document_id` (cascade), `version` (unique par document), `template_id` (modèle figé), `status`, `draft_validated_at`.
+**`document_versions`** : `document_id` (cascade), `version` (unique par document), `template_id` (gabarit figé), `model_id` (modèle général figé, obligatoire, lot 8), `status`, `draft_validated_at`.
 Cycle : `draft` → `ready` → `submitted` → `archived` **ou** `to_correct` (⇒ version n+1 en `draft`).
 
-**`document_answers`** : `version_id` (cascade), `question_id`, `value` ; unique `(version_id, question_id)`.
+**`document_answers`** : `version_id` (cascade), `question_code` (varchar(30), code de la question du modèle, ex. `DP-02`), `value` (jsonb : texte, ou liste de lignes `{colonne: valeur}` pour un tableau) ; unique `(version_id, question_code)`.
 
-**`document_sections`** : `version_id` (cascade), `position` (unique par version), `title` (verrouillé), `body`, `generated_body` (texte rédigé par NEXUS ; si `body` en diffère, l'auteur l'a corrigé et une nouvelle rédaction ne le réécrit pas, migration `a3c5e7d9f1b2`).
+**`document_sections`** : `version_id` (cascade), `position` (unique par version), `code` (varchar(40), code de la rubrique du modèle, lot 8), `title` (verrouillé), `body`, `generated_body` (texte rédigé par l'IA ; si `body` en diffère, l'auteur l'a corrigé et une nouvelle rédaction ne le réécrit pas, migration `a3c5e7d9f1b2`).
 
 **`signatures`** (une par version, immuable, `ON DELETE RESTRICT`)
 
@@ -219,7 +236,7 @@ Unique `(provider, resource_type, delivery_type, public_id)`.
 | --- | --- |
 | Rôles d'un compte | voir §2.1 |
 | Statut `pending` d'une organisation | `status = 'active'` et SG encore `invited` |
-| Étape d'onboarding | données déjà saisies (mandat actif ? commissions ? modèles ? membres ?) |
+| Étape d'onboarding | données déjà saisies (mandat actif ? commissions ? gabarits ? membres ?) |
 | Nombre de membres / documents signés | `COUNT` sur `users` / `signatures` |
 | File « À valider » | versions `submitted` du mandat actif, par `signed_at` croissant |
 | Archives | **toutes les versions `archived`** de l'organisation |

@@ -1,9 +1,9 @@
 """Procuration et vérification publique (lots 7 et 8)."""
 
-from datetime import date, datetime
+from datetime import datetime
 from typing import Annotated
 
-from pydantic import Field, StringConstraints, field_validator
+from pydantic import Field, StringConstraints
 
 from app.models.enums import DocumentType
 from app.models.verification import Verified
