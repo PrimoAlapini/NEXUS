@@ -16,7 +16,15 @@ from app.core import storage
 from app.core.errors import ApiException
 from app.models.access import Access, Role
 from app.models.document import Document, DocumentAnswer, DocumentSection, DocumentVersion, Signature
-from app.models.documents import MONTHS, current_version, document_not_found, template_of, touch
+from app.models.documents import (
+    MONTHS,
+    PROJECT_LEAD_LABEL,
+    current_version,
+    document_not_found,
+    section_contents,
+    template_of,
+    touch,
+)
 from app.models.enums import DocumentStatus, DocumentType
 from app.models.file import StoredFile
 from app.models.mandate import Commission, Mandate
@@ -33,7 +41,6 @@ SIGNATURE_MAX_SIDE = 4000
 CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 
 SIGNED_STATUSES = (DocumentStatus.SUBMITTED, DocumentStatus.TO_CORRECT, DocumentStatus.ARCHIVED)
-PROJECT_LEAD_LABEL = "Directeur de projet"
 
 
 def full_name(user: User) -> str:
@@ -155,7 +162,10 @@ def sign_document(
                 mandate=mandate.name,
                 commission=commission.name if commission else "",
                 version=version.version,
-                sections=[Section(s.title, s.body) for s in version.sections],
+                sections=[
+                    Section(c.title, c.body, style=c.style, block=c.block, tables=c.tables)
+                    for c in section_contents(db, version)
+                ],
                 signature=SignaturePart(
                     reference=document.reference,
                     code=code,
@@ -168,7 +178,7 @@ def sign_document(
         )
     except WordError as error:
         raise ApiException(
-            409, f"{error} Prévenez le secrétariat.", "template_invalid"
+            409, f"{error} Prévenez le secrétariat (gabarit Word).", "template_invalid"
         ) from error
 
     saved: list[storage.SavedFile] = []
@@ -231,7 +241,7 @@ def _stored(
 def create_next_version(db: Session, document: Document) -> DocumentVersion:
     """Version suivante (D7) : depuis `to_correct` ou `archived`, jamais depuis `submitted`.
 
-    Elle garde le modèle, les réponses et le texte de la précédente : l'auteur corrige ce qui
+    Elle garde le modèle, le gabarit, les réponses et le texte de la précédente : l'auteur corrige ce qui
     doit l'être, puis valide et signe de nouveau. La référence du document ne change pas.
     """
     previous = _lock(db, document)
@@ -244,10 +254,13 @@ def create_next_version(db: Session, document: Document) -> DocumentVersion:
     version = DocumentVersion(
         version=previous.version + 1,
         template_id=previous.template_id,
+        model_id=previous.model_id,
         status=DocumentStatus.DRAFT,
-        answers=[DocumentAnswer(question_id=a.question_id, value=a.value) for a in previous.answers],
+        answers=[DocumentAnswer(question_code=a.question_code, value=a.value) for a in previous.answers],
         sections=[
-            DocumentSection(position=s.position, title=s.title, body=s.body, generated_body=s.generated_body)
+            DocumentSection(
+                position=s.position, code=s.code, title=s.title, body=s.body, generated_body=s.generated_body
+            )
             for s in previous.sections
         ],
     )

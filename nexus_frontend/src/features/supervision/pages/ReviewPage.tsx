@@ -6,6 +6,7 @@ import {
   DocumentPaper,
   SignatureReceipt,
   signatureImageUrl,
+  toPaper,
   versionFileUrl,
 } from '@/features/documents';
 import { t } from '@/locales';
@@ -148,10 +149,7 @@ function Review({ submission }: { submission: SignedDocument }) {
       <DocumentPaper
         organisationName={organisationName}
         title={submission.title}
-        sections={submission.sections.map((section) => ({
-          title: section.title,
-          text: section.body,
-        }))}
+        sections={toPaper(submission.sections)}
         signature={{
           info: submission.signature,
           imageUrl: signatureImageUrl(submission.id, submission.version),

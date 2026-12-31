@@ -21,7 +21,17 @@ from app.models.mandate import ProjectLeadAssignment
 from app.models.word import Section, SignaturePart, WordContent, WordError, png_size, render
 from tests.test_auth import messages, user
 from tests.test_configuration import docx
-from tests.test_documents import commission_id, lina, new_dpj, sg, templates, yanis  # noqa: F401
+from tests.test_documents import (  # noqa: F401
+    DPJ_ANSWERS,
+    RMC_ANSWERS,
+    answer,
+    commission_id,
+    lina,
+    new_dpj,
+    sg,
+    templates,
+    yanis,
+)
 
 
 def png(width: int = 60, height: int = 20) -> bytes:
@@ -43,8 +53,7 @@ def sign_body(message: str | None = None, consent: bool = True, image: bytes | N
 def ready_dpj(client, title="Jardins ouverts") -> dict:
     document = new_dpj(client, title)
     base = f"/api/documents/{document['id']}"
-    answers = [{"key": "idee", "value": "Un jardin partagé."}, {"key": "public", "value": "Les voisins"}, {"key": "budget", "value": "250"}]
-    assert client.put(f"{base}/answers", json={"answers": answers}).status_code == 200
+    answer(client, document["id"], DPJ_ANSWERS)
     assert client.post(f"{base}/draft").status_code == 200
     assert client.post(f"{base}/validate").status_code == 200
     return document
@@ -122,6 +131,35 @@ def test_render_signature_tag_and_headers():
         assert "Réf. JCICE-DPJ-2026-2026-001" in archive.read("word/header1.xml").decode()
 
 
+def test_render_blocks_lists_and_tables():
+    template = docx(
+        "<w:p><w:r><w:t>Page de garde</w:t></w:r></w:p>"
+        "<w:p><w:r><w:t>{{mem</w:t></w:r><w:r><w:t>bres}}</w:t></w:r></w:p>"
+        "<w:p><w:r><w:t>{{corps}}</w:t></w:r></w:p>"
+        "<w:p><w:r><w:t>{{beneficiaire_nom}} {{absent}}</w:t></w:r></w:p>"
+    )
+    members = {"columns": ["Nom", "Fonction"], "numeric": [False, False], "rows": [["KOFFI Aïcha", "Vice-présidente"]]}
+    budget = {"columns": ["Poste", "Montant"], "numeric": [False, True], "rows": [["Bois", "150000"]]}
+    output = render(template, content(
+        sections=[
+            Section("Membres de la commission", "", block="membres", tables=[members]),
+            Section("I. Demandes", "Valider le budget\nRéserver la salle", style="list"),
+            Section("II. Budget", "Le budget est de 150 000 FCFA.", block="budget", tables=[budget]),
+        ],
+        signature=None,
+        extra={"beneficiaire_nom": "HOUNGUE"},
+    ))
+    text = word_text(output)
+    # « membres » est placé à sa balise ; « budget » n'en a pas dans ce gabarit : il va dans {{corps}}.
+    assert text.index("Page de garde") < text.index("Membres de la commission") < text.index("KOFFI Aïcha") < text.index("I. Demandes")
+    assert "• Valider le budget• Réserver la salle" in text
+    assert text.index("II. Budget") < text.index("Bois")
+    assert "HOUNGUE {{absent}}" in text
+    with zipfile.ZipFile(io.BytesIO(output)) as archive:
+        xml = archive.read("word/document.xml").decode()
+    assert xml.count("<w:tbl>") == 2 and "<w:tblHeader/>" in xml and '<w:jc w:val="right"/>' in xml
+
+
 def test_render_refuses_bad_templates():
     with pytest.raises(WordError):
         render(b"pas un zip", content())
@@ -151,7 +189,7 @@ def test_sign(lina, sg, templates, db, mails):
     assert word.status_code == 200
     assert word.headers["content-disposition"] == 'attachment; filename="JCICE-DPJ-2026-2026-001-v1.docx"'
     assert hashlib.sha256(word.content).hexdigest() == receipt["sha256"]
-    assert receipt["verificationCode"] in word_text(word.content) and "Un jardin partagé." in word_text(word.content)
+    assert receipt["verificationCode"] in word_text(word.content) and "Texte de resume." in word_text(word.content)
     image = lina.get(f"/api/documents/{document['id']}/versions/1/signature")
     assert image.status_code == 200 and image.content == png()
 
@@ -201,7 +239,7 @@ def test_monthly_report_role(yanis, templates, db):
     communication = commission_id(db, "Communication et Marketing")
     document = yanis.post("/api/documents", json={"type": "RMC", "commissionId": communication, "periodMonth": "2026-11"}).json()
     base = f"/api/documents/{document['id']}"
-    yanis.put(f"{base}/answers", json={"answers": [{"key": "activites", "value": "Deux ateliers."}]})
+    answer(yanis, document["id"], RMC_ANSWERS)
     yanis.post(f"{base}/draft")
     yanis.post(f"{base}/validate")
     signed = yanis.post(f"{base}/sign", json=sign_body()).json()
@@ -256,7 +294,7 @@ def test_queue(lina, sg, templates, maya):
     assert maya.get("/api/submissions").status_code == 403
     assert lina.get(f"/api/submissions/{first['id']}").status_code == 403
     detail = sg.get(f"/api/submissions/{first['id']}").json()
-    assert detail["sections"][0]["title"] == "I. Présentation" and detail["signature"]["message"] == "À relire en priorité."
+    assert detail["sections"][0]["title"] == "I. Résumé" and detail["signature"]["message"] == "À relire en priorité."
     assert detail["review"] is None and [v["version"] for v in detail["versions"]] == [1]
     # Le SG lit le Word signé ; un simple membre non, tant qu'il n'est pas archivé.
     assert sg.get(f"/api/documents/{first['id']}/versions/1/file").status_code == 200
@@ -292,8 +330,9 @@ def test_signed_returned_corrected_signed_again_archived(lina, sg, maya, templat
     assert v2.status_code == 201
     v2 = v2.json()
     assert v2["version"] == 2 and v2["status"] == "draft" and v2["reference"] == "JCICE-DPJ-2026-2026-001"
-    assert v2["sections"][0]["body"] == "Un jardin partagé.\nLes voisins"
-    assert next(q for q in v2["questions"] if q["key"] == "budget")["value"] == "250"
+    assert v2["sections"][0]["body"] == "Texte de resume."
+    assert next(q for q in v2["questions"] if q["code"] == "DP-11")["value"] == "200000"
+    assert v2["model"]["version"] == 1
     assert [(v["version"], v["status"]) for v in v2["versions"]] == [(1, "to_correct"), (2, "draft")]
     assert v2["signature"] is None and v2["canDelete"] is False
     assert lina.post(f"{base}/versions").json()["code"] == "document_not_signed"
@@ -324,6 +363,7 @@ def test_signed_returned_corrected_signed_again_archived(lina, sg, maya, templat
     shown = maya.get(f"/api/archives/{document['id']}").json()
     assert shown["version"] == 2 and [v["version"] for v in shown["versions"]] == [2]
     assert "Budget : 280 €." in shown["sections"][2]["body"]
+    assert shown["sections"][4]["tables"][0]["rows"][0] == ["Bois", "150000"]
     assert maya.get(f"{base}/versions/2/file").status_code == 200
     assert maya.get(f"{base}/versions/1/file").status_code == 404
     assert maya.get(f"/api/archives/{document['id']}?version=1").status_code == 404

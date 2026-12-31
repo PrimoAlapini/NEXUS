@@ -6,12 +6,13 @@ from typing import Annotated
 from pydantic import StringConstraints, field_validator
 
 from app.models.document import Document, DocumentVersion
+from app.models.drafting import SectionContent
 from app.models.enums import DocumentStatus, DocumentType
 from app.models.mandate import Commission, Mandate
 from app.models.reviews import SignedEntry
 from app.models.signing import full_name
 from app.views.base import View
-from app.views.documents import NamedRef, ProjectRef, ReviewView, SignatureView, month_of
+from app.views.documents import NamedRef, ProjectRef, ReviewView, SectionView, SignatureView, month_of
 
 
 class AuthorRef(View):
@@ -54,12 +55,6 @@ class SignedSummary(View):
         )
 
 
-class SignedSection(View):
-    position: int
-    title: str
-    body: str
-
-
 class SignedVersionRef(View):
     """Une version signée du même document, que ce compte peut lire et télécharger."""
 
@@ -85,7 +80,7 @@ class SignedDocument(View):
     planned_date: date | None
     period_month: str | None
     period_label: str | None
-    sections: list[SignedSection]
+    sections: list[SectionView]
     signature: SignatureView
     review: ReviewView | None
     versions: list[SignedVersionRef]
@@ -95,6 +90,7 @@ class SignedDocument(View):
         cls,
         entry: SignedEntry,
         *,
+        sections: list[SectionContent],
         mandate: Mandate,
         commission: Commission | None,
         project: Document | None,
@@ -115,9 +111,7 @@ class SignedDocument(View):
             planned_date=document.planned_date,
             period_month=month_of(document.period_month),
             period_label=document.period_label,
-            sections=[
-                SignedSection(position=s.position, title=s.title, body=s.body) for s in version.sections
-            ],
+            sections=[SectionView.of(content) for content in sections],
             signature=SignatureView.of(entry.signature, document.reference or ""),
             review=ReviewView.of(entry.review),
             versions=[

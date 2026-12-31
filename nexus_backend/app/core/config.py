@@ -55,6 +55,13 @@ class Settings:
     cloudinary_api_secret: str = os.getenv("CLOUDINARY_API_SECRET", "")
     storage_dir: Path = Path(os.getenv("STORAGE_DIR", "") or ROOT / "storage")
 
+    # Rédaction des brouillons par IA (décision D9) : Anthropic. Sans clé, la rédaction est refusée.
+    anthropic_api_key: str = os.getenv("ANTHROPIC_API_KEY", "")
+    anthropic_model: str = os.getenv("ANTHROPIC_MODEL") or "claude-sonnet-5-6"
+    # low, medium, high : plus haut, plus soigné mais plus lent et plus cher.
+    anthropic_effort: str = os.getenv("ANTHROPIC_EFFORT") or "medium"
+    anthropic_timeout: float = float(os.getenv("ANTHROPIC_TIMEOUT") or "120")
+
     @property
     def cloudinary_configured(self) -> bool:
         return bool(

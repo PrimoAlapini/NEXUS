@@ -1,6 +1,7 @@
 // Fonctionnalité « documents » : du choix du type au document signé (côté auteur).
 // Tout passe par l'API : liste, création, questionnaire et brouillon (lot 5), signature,
-// versions et Word signé (lot 6), procuration générée par l'API (lot 7).
+// versions et Word signé (lot 6), procuration générée par l'API (lot 7), modèles généraux,
+// tableaux et rédaction par IA (lot 8).
 export {
   signatureImageUrl,
   toStatus,
@@ -22,6 +23,7 @@ export type {
   DocumentDetail,
   DocumentSection,
   DocumentSummary,
+  DraftSection,
   ReviewInfo,
   SignatureInfo,
 } from './types';

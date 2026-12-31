@@ -22,16 +22,19 @@ from app.models.documents import (
     find_document,
     is_signed,
     list_documents,
+    model_of,
     projects_of,
-    questions_of,
     reopen_draft,
     save_answers,
     save_sections,
+    section_contents,
     template_of,
     validate_draft,
     write_draft,
 )
 from app.models.enums import AccountStatus, DocumentStatus, DocumentType
+from app.models.general_model import GeneralModel
+from app.models.general_models import active_model
 from app.models.journal import log_action
 from app.models.mandate import Commission, Mandate
 from app.models.signing import create_next_version, full_name, readable_version, sign_document, signed_file
@@ -60,14 +63,18 @@ def _detail(db: DbSession, document: Document) -> DocumentDetail:
     version = current_version(document)
     template_ids = {item.template_id for item in document.versions}
     templates = {t.id: t for t in db.scalars(select(DocumentTemplate).where(DocumentTemplate.id.in_(template_ids)))}
+    model_ids = {item.model_id for item in document.versions}
+    models = {m.id: m for m in db.scalars(select(GeneralModel).where(GeneralModel.id.in_(model_ids)))}
     mandate = db.get(Mandate, document.mandate_id)
     assert mandate is not None
     return DocumentDetail.of(
         document,
         version=version,
         template=template_of(db, version),
-        questions=questions_of(db, version),
+        model=model_of(db, version),
+        sections=section_contents(db, version),
         templates=templates,
+        models=models,
         mandate=mandate,
         commission=db.get(Commission, document.commission_id) if document.commission_id else None,
         project=db.get(Document, document.project_id) if document.project_id else None,
@@ -110,8 +117,20 @@ def projects(current: Current, db: DbSession) -> list[ProjectRef]:
 
 @router.get("/templates")
 def templates(current: Current, db: DbSession) -> list[TemplateSummary]:
-    """Modèles actifs de l'organisation, un par type au plus."""
-    return [TemplateSummary.model_validate(t) for t in active_template_summaries(db, current.organisation_id)]
+    """Gabarits actifs de l'organisation, un par type au plus, avec la version du modèle général
+    publié pour ce type (null : aucun modèle, le document ne peut pas être créé)."""
+    summaries = []
+    for template in active_template_summaries(db, current.organisation_id):
+        model = active_model(db, template.document_type)
+        summaries.append(
+            TemplateSummary(
+                document_type=template.document_type,
+                version=template.version,
+                title=template.title,
+                model_version=model.version if model else None,
+            )
+        )
+    return summaries
 
 
 @router.post("", status_code=201)
@@ -145,14 +164,15 @@ def show(document_id: DocumentId, current: Current, db: DbSession) -> DocumentDe
 def answers(document_id: DocumentId, data: AnswersInput, current: Current, db: DbSession) -> DocumentDetail:
     """Enregistre les réponses envoyées ; les autres restent telles quelles."""
     document = find_document(db, current.user, document_id)
-    save_answers(db, document, [(answer.key, answer.value) for answer in data.answers])
+    save_answers(db, document, [(answer.code, answer.value) for answer in data.answers])
     db.commit()
     return _detail(db, document)
 
 
 @router.post("/{document_id}/draft")
 def draft(document_id: DocumentId, current: Current, db: DbSession) -> DocumentDetail:
-    """Rédige le texte à partir des réponses, sans toucher aux parties corrigées par l'auteur."""
+    """Rédige le texte par IA à partir des réponses, sans toucher aux rubriques corrigées par
+    l'auteur. Refusé (422) tant qu'une réponse obligatoire manque ; 503 si l'IA est indisponible."""
     document = find_document(db, current.user, document_id)
     write_draft(db, document)
     db.commit()

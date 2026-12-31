@@ -3,14 +3,16 @@
 import base64
 import binascii
 from datetime import date, datetime
-from typing import Annotated
+from typing import Annotated, Any, Literal
 
 from pydantic import Field, StringConstraints, field_validator
 
 from app.models.document import Document, DocumentVersion, Review, Signature
-from app.models.enums import AnswerType, DocumentStatus, DocumentType, ReviewDecision
+from app.models.drafting import SectionContent
+from app.models.enums import DocumentStatus, DocumentType, ReviewDecision
+from app.models.general_model import GeneralModel
 from app.models.mandate import Commission, Mandate
-from app.models.template import DocumentTemplate, TemplateQuestion
+from app.models.template import DocumentTemplate
 from app.views.base import View, text
 
 Month = Annotated[str, StringConstraints(strip_whitespace=True, pattern=r"^\d{4}-(0[1-9]|1[0-2])$")]
@@ -65,23 +67,97 @@ class TemplateRef(View):
         return cls.model_validate(template)
 
 
-class QuestionAnswer(View):
-    key: str
-    section: str
+class ModelRef(View):
+    """Version du modèle général figée pour le document."""
+
+    id: int
+    document_type: DocumentType
+    version: int
+    title: str
+
+    @classmethod
+    def of(cls, model: GeneralModel) -> "ModelRef":
+        return cls.model_validate(model)
+
+
+AnswerKind = Literal["text_short", "text_long", "number", "date", "time", "table"]
+
+
+class ColumnView(View):
+    code: str
     label: str
-    answer_type: AnswerType
+    type: Literal["text", "number", "date"]
+
+
+class QuestionAnswer(View):
+    """Une question du modèle général et la réponse de l'auteur."""
+
+    code: str
+    text: str
+    help: str
+    # Titre de la première rubrique alimentée : sert à regrouper les questions.
+    section: str
+    answer_type: AnswerKind
     required: bool
-    # null : pas encore de réponse.
-    value: str | None
+    min_chars: int
+    # Tableau : ses colonnes.
+    columns: list[ColumnView]
+    # Pré-remplie depuis le document de projet (rapport de projet).
+    prefilled: bool
+    # null : pas encore de réponse. Tableau : liste de lignes { code_colonne: texte }.
+    value: str | list[dict[str, str]] | None
+
+    @classmethod
+    def of(cls, question: dict, section_titles: dict[str, str], value: Any) -> "QuestionAnswer":
+        return cls(
+            code=question["code"],
+            text=question["text"],
+            help=question["help"],
+            section=section_titles.get(question["feeds"][0], "") if question["feeds"] else "",
+            answer_type=question["answer_type"],
+            required=question["required"],
+            min_chars=question["min_chars"],
+            columns=[ColumnView(**column) for column in question["columns"]],
+            prefilled=question["prefill_from"] is not None,
+            value=value,
+        )
+
+
+class TableView(View):
+    """Tableau recopié des réponses, après le texte de sa rubrique."""
+
+    columns: list[str]
+    # Colonnes de nombres, alignées à droite.
+    numeric: list[bool]
+    rows: list[list[str]]
 
 
 class SectionView(View):
     position: int
-    # Verrouillé : il replace la partie dans le modèle Word.
+    # Code de la rubrique dans le modèle (null pour un texte d'avant le lot 8).
+    code: str | None
+    # Verrouillé : il replace la rubrique dans le gabarit Word.
     title: str
     body: str
-    # L'auteur a corrigé cette partie : une nouvelle rédaction ne la réécrit pas.
+    # L'auteur a corrigé cette rubrique : une nouvelle rédaction ne la réécrit pas.
     edited: bool
+    # « list » : une puce par ligne.
+    style: Literal["normal", "list"]
+    tables: list[TableView]
+
+    @classmethod
+    def of(cls, content: SectionContent) -> "SectionView":
+        return cls(
+            position=content.position,
+            code=content.code,
+            title=content.title,
+            body=content.body,
+            edited=content.edited,
+            style="list" if content.style == "list" else "normal",
+            tables=[
+                TableView(columns=t["columns"], numeric=t["numeric"], rows=t["rows"]) for t in content.tables
+            ],
+        )
 
 
 class SignatureView(View):
@@ -125,6 +201,7 @@ class VersionView(View):
     version: int
     status: DocumentStatus
     template_version: int
+    model_version: int
     created_at: datetime
     draft_validated_at: datetime | None
     # Version signée : date et code de vérification. Son Word se télécharge.
@@ -149,8 +226,9 @@ class DocumentDetail(View):
     # « 2026-11 » (RMC).
     period_month: str | None
     period_label: str | None
-    # Modèle figé pour la version en cours.
+    # Gabarit (Word de sortie) et modèle général figés pour la version en cours.
     template: TemplateRef
+    model: ModelRef
     questions: list[QuestionAnswer]
     # Vide tant que le brouillon n'a pas été rédigé.
     sections: list[SectionView]
@@ -171,14 +249,17 @@ class DocumentDetail(View):
         *,
         version: DocumentVersion,
         template: DocumentTemplate,
-        questions: list[TemplateQuestion],
+        model: GeneralModel,
+        sections: list[SectionContent],
         templates: dict[int, DocumentTemplate],
+        models: dict[int, GeneralModel],
         mandate: Mandate,
         commission: Commission | None,
         project: Document | None,
         can_delete: bool,
     ) -> "DocumentDetail":
-        answers = {answer.question_id: answer.value for answer in version.answers}
+        answers = {answer.question_code: answer.value for answer in version.answers}
+        titles = {section["code"]: section["title"] for section in model.definition["sections"]}
         return cls(
             id=document.id,
             type=document.document_type,
@@ -195,26 +276,12 @@ class DocumentDetail(View):
             period_month=month_of(document.period_month),
             period_label=document.period_label,
             template=TemplateRef.of(template),
+            model=ModelRef.of(model),
             questions=[
-                QuestionAnswer(
-                    key=question.key,
-                    section=question.section,
-                    label=question.label,
-                    answer_type=question.answer_type,
-                    required=question.required,
-                    value=answers.get(question.id),
-                )
-                for question in questions
+                QuestionAnswer.of(question, titles, answers.get(question["code"]))
+                for question in model.definition["questions"]
             ],
-            sections=[
-                SectionView(
-                    position=section.position,
-                    title=section.title,
-                    body=section.body,
-                    edited=section.generated_body is not None and section.body != section.generated_body,
-                )
-                for section in version.sections
-            ],
+            sections=[SectionView.of(content) for content in sections],
             draft_validated_at=version.draft_validated_at,
             signature=SignatureView.of(version.signature, document.reference or "")
             if version.signature
@@ -225,6 +292,7 @@ class DocumentDetail(View):
                     version=item.version,
                     status=item.status,
                     template_version=templates[item.template_id].version,
+                    model_version=models[item.model_id].version,
                     created_at=item.created_at,
                     draft_validated_at=item.draft_validated_at,
                     signed_at=item.signature.signed_at if item.signature else None,
@@ -258,9 +326,14 @@ class DocumentInput(View):
 
 
 class AnswerInput(View):
-    key: Annotated[str, StringConstraints(max_length=60)]
+    code: Annotated[str, StringConstraints(max_length=30)]
     # null ou vide : efface la réponse. Longueur contrôlée selon le type de la question.
-    value: Annotated[str, StringConstraints(max_length=12_000)] | None = None
+    # Tableau : liste de lignes { code_colonne: texte } (50 au plus).
+    value: (
+        Annotated[str, StringConstraints(max_length=12_000)]
+        | Annotated[list[dict[str, Annotated[str, StringConstraints(max_length=600)] | None]], Field(max_length=60)]
+        | None
+    ) = None
 
 
 class AnswersInput(View):
@@ -282,11 +355,13 @@ class SectionsInput(View):
 
 
 class TemplateSummary(View):
-    """Modèle actif d'un type, visible de tous les membres."""
+    """Gabarit actif d'un type, visible de tous les membres."""
 
     document_type: DocumentType
     version: int
     title: str
+    # Version du modèle général publié pour ce type ; null : le type n'est pas encore utilisable.
+    model_version: int | None
 
 
 class SignInput(View):

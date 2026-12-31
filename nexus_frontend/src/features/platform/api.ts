@@ -7,7 +7,7 @@ import {
 } from '@tanstack/react-query';
 import { apiClient } from '@/shared/api';
 import type { NewOrganisationValues } from './schemas';
-import type { PlatformOrganisation } from './types';
+import type { GeneralModel, PlatformOrganisation } from './types';
 
 const PATH = '/admin/organisations';
 
@@ -72,4 +72,57 @@ export function useDeleteOrganisation(id: number) {
       void queryClient.invalidateQueries({ queryKey: listQuery.queryKey });
     },
   });
+}
+
+// ── Modèles généraux (YAML) ──
+
+const MODELS_PATH = '/admin/models';
+const modelsKey = ['platform', 'models'] as const;
+
+export function useGeneralModels() {
+  return useQuery({
+    queryKey: modelsKey,
+    queryFn: async () => (await apiClient.get<GeneralModel[]>(MODELS_PATH)).data,
+  });
+}
+
+function useModelMutation<T, R>(run: (input: T) => Promise<R>) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: run,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: modelsKey }),
+  });
+}
+
+/** Le YAML part tel quel dans le corps ; son `document_type` dit quel modèle il remplace. */
+export const useUploadModel = () =>
+  useModelMutation(
+    async (file: File) =>
+      (
+        await apiClient.post<GeneralModel>(MODELS_PATH, file, {
+          headers: {
+            'Content-Type': 'application/yaml',
+            'X-File-Name': encodeURIComponent(file.name),
+          },
+        })
+      ).data,
+  );
+
+export const useActivateModel = () =>
+  useModelMutation(async (id: number) => apiClient.post(`${MODELS_PATH}/${id}/activate`));
+
+export const useDeleteModel = () =>
+  useModelMutation(async (id: number) => apiClient.delete(`${MODELS_PATH}/${id}`));
+
+/** Télécharge le YAML d'une version, à modifier puis à téléverser de nouveau. */
+export async function downloadModel(model: GeneralModel) {
+  const response = await apiClient.get<Blob>(`${MODELS_PATH}/${model.id}/source`, {
+    responseType: 'blob',
+  });
+  const url = URL.createObjectURL(response.data);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = model.fileName;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

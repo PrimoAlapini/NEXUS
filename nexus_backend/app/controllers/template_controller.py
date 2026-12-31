@@ -1,4 +1,4 @@
-"""Modèles Word de l'organisation : un modèle actif par type, versionné."""
+"""Gabarits de l'organisation (le Word de sortie) : un gabarit actif par type, versionné."""
 
 from typing import Annotated
 
@@ -23,7 +23,7 @@ from app.models.templates import (
 )
 from app.views.configuration import TemplateInput, TemplateSlot, TemplateView, UploadedFileView
 
-router = APIRouter(prefix="/templates", tags=["modèles"])
+router = APIRouter(prefix="/templates", tags=["gabarits"])
 
 Secretariat = Annotated[CurrentAccount, Depends(require_roles(Role.ORG_ADMIN))]
 DOCX_LIMIT = 10 * 1024 * 1024
@@ -35,7 +35,7 @@ def _view(db: DbSession, template) -> TemplateView:
 
 @router.get("")
 def index(current: Secretariat, db: DbSession) -> list[TemplateSlot]:
-    """Les quatre types de document, chacun avec son modèle actif ou null."""
+    """Les quatre types de document, chacun avec son gabarit actif ou null."""
     active = active_templates(db, current.organisation_id)
     return [
         TemplateSlot(
@@ -52,7 +52,7 @@ def show(
 ) -> TemplateView:
     template = find_template(db, current.organisation_id, template_id)
     if template is None:
-        raise ApiException(404, "Ce modèle n'existe pas.", "template_not_found")
+        raise ApiException(404, "Ce gabarit n'existe pas.", "template_not_found")
     return _view(db, template)
 
 
@@ -94,7 +94,7 @@ def upload_file(
 
 @router.post("", status_code=201)
 def create(data: TemplateInput, request: Request, current: Secretariat, db: DbSession) -> TemplateView:
-    """Nouvelle version active du modèle d'un type. Les documents déjà créés n'en changent pas."""
+    """Nouvelle version active du gabarit d'un type. Les documents déjà créés n'en changent pas."""
     file = None
     if data.file_id is not None:
         file = find_template_file(db, current.organisation_id, data.file_id)
@@ -107,7 +107,6 @@ def create(data: TemplateInput, request: Request, current: Secretariat, db: DbSe
             document_type=data.document_type,
             title=data.title,
             file=file,
-            questions=[q.data() for q in data.questions] if data.questions is not None else None,
             created_by_id=current.user.id,
         )
     except IntegrityError:

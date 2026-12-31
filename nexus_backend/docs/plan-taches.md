@@ -1,6 +1,6 @@
 # NEXUS : plan des tâches backend
 
-> Statut : **validé** le 17 décembre 2026. Lots 0 à 7 terminés ; prochain : lot 8.
+> Statut : **validé** le 17 décembre 2026. Lots 0 à 7 terminés ; lots 8 et 9 validés le 31 décembre 2026 ; en cours : lot 8.
 > Compte rendu de chaque lot : dossier `rapports/` à la racine du projet.
 > Références : [architecture-bdd.md](./architecture-bdd.md) (schéma), [contrat-api.md](./contrat-api.md) (contrat avec le frontend).
 
@@ -17,15 +17,20 @@ Chaque lot livre des routes testées **et** les écrans correspondants branchés
 | D3 | Un SG peut-il nommer un autre SG ? | Oui, avec toujours au moins un SG actif par organisation | 4 | Validé |
 | D4 | Supprimer une commission déjà utilisée par un document ? | Refusé, avec un message clair | 3 | Validé |
 | D5 | Les modèles importés pendant l'onboarding n'ont pas de questions. Que faire ? | Questions par défaut pour chaque type, modifiables ensuite par le SG | 3 | Validé |
-| D6 | Comment le brouillon est-il rédigé ? | Assemblage des réponses par rubrique, sans IA. Une IA pourrait être ajoutée plus tard | 5 | Validé |
+| D6 | Comment le brouillon est-il rédigé ? | Assemblage des réponses par rubrique, sans IA. Une IA pourrait être ajoutée plus tard | 5 | Validé, puis remplacé par D9 |
 | D7 | « Créer une nouvelle version » : à partir de quels statuts ? | `to_correct` et `archived`, pas `submitted` | 6 | Validé |
 | D8 | Un SG peut-il valider son propre document ? | Oui, avec une trace dans `audit_logs` | 6 | Validé |
+| D9 | Comment le brouillon est-il rédigé avec les modèles YAML ? | Par IA : Anthropic, modèle Claude Sonnet 5.6 (`claude-sonnet-5-6`), qui suit `voice`, `writing_instruction` et `max_words` de chaque rubrique ; remplace D6. La clé va dans `.env` (`ANTHROPIC_API_KEY`) | 8 | Validé le 31 décembre 2026 |
+| D10 | La procuration suit-elle désormais les champs du YAML ? | Oui : le formulaire et le Word sont construits à partir des `fields` et du `fixed_text` du modèle, à la place du formulaire du lot 7 | 8 | Validé le 31 décembre 2026 |
+| D11 | Que deviennent les questions propres à chaque organisation (lot 3) et les documents déjà commencés ? | Les questions par organisation disparaissent ; les documents déjà créés en base de dev sont supprimés par la migration (données de test uniquement) | 8 | Validé le 31 décembre 2026 (option A) |
+| D12 | Où placer chaque rubrique dans le gabarit ? | Dans `{{corps}}`, dans l'ordre du modèle ; si le gabarit contient la balise d'un bloc (ex. `{{membres}}`), la rubrique y est placée à la place | 8 | Validé le 31 décembre 2026 |
 
 Éléments à fournir :
 
 - [x] une `DATABASE_URL` valide dans `.env` (lot 0) ;
 - [x] les clés Cloudinary (lot 3), dépôt vérifié le 26 décembre 2026 ;
-- [ ] les modèles Word de la JCI, avec la balise `{{corps}}` (lots 3 et 6), et les questions de chaque type.
+- [x] les 4 modèles généraux YAML (questionnaires et rubriques), dans `app/seeders/general_models/` (31 décembre 2026) ;
+- [ ] les gabarits Word de la JCI, avec la balise `{{corps}}` (lots 3 et 6).
 
 ---
 
@@ -127,7 +132,34 @@ Chaque lot livre des routes testées **et** les écrans correspondants branchés
 
 **Terminé quand** : le code d'un Word signé est reconnu, et un fichier modifié est signalé.
 
-### Lot 8 : mise en production
+### Lot 8 : modèles généraux (YAML) et gabarits
+
+Vocabulaire : le **modèle** décrit le questionnaire et les rubriques d'un type de document ; il est commun à toutes les organisations et géré par le Super Admin. Le **gabarit** est le Word de sortie propre à chaque organisation (ancien « modèle Word »).
+
+- [ ] Table `general_models` : type, version, source YAML, définition lue (JSONB), actif ; une version utilisée par un document n'est jamais modifiée
+- [ ] Lecture et contrôle du YAML : rubriques, questions (`text_short`, `text_long`, `number`, `date`, `time`, `table` avec colonnes), `feeds` vers des rubriques existantes, codes uniques, `prefill_from`, champs et texte fixe de la procuration ; message précis sur la ligne en erreur
+- [ ] Seeder : charge les 4 fichiers de `app/seeders/general_models/`
+- [ ] Super Admin : lister, téléverser (nouvelle version), remplacer, supprimer (refusé si un document l'utilise, comme D4), télécharger le YAML
+- [ ] Gabarits : le Word seul, sans questions ; renommage « modèle » → « gabarit » dans l'espace de l'organisation et l'onboarding
+- [ ] Documents : version du modèle figée à la création ; réponses rangées par code de question ; tableaux enregistrés en JSON
+- [ ] Questionnaire : aide (`help`), longueur minimale (`min_chars`), tableaux (lignes ajoutées et retirées), heure, pré-remplissage du RPJ depuis le DPJ du projet (`prefill_from`), titre du projet (`project_title`)
+- [ ] Brouillon rédigé par Claude Sonnet 5.6 (D9) : une requête par document, réponse structurée par rubrique, mentions « [à compléter : …] » si une réponse obligatoire manque ; message clair si l'IA est indisponible
+- [ ] Word : numérotation et titres du modèle, tableaux rendus en vrais tableaux Word, placement par bloc (D12)
+- [ ] Procuration (D10) : formulaire et Word construits à partir des `fields` et du `fixed_text`
+- [ ] Frontend : page « Modèles » de l'espace Super Admin, onglet « Gabarits », questionnaire étendu
+
+**Terminé quand** : le Super Admin remplace le modèle RMC, un nouveau RMC suit ce modèle, et l'ancien garde le sien jusqu'à la signature.
+
+### Lot 9 : éditeur de texte du brouillon
+
+- [ ] Éditeur TipTap (déjà installé) : gras, italique, souligné, listes à puces et numérotées
+- [ ] Texte enregistré en HTML restreint, nettoyé par l'API (liste blanche) ; anciens textes simples toujours acceptés
+- [ ] Mise en forme reportée dans le Word (gras, italique, souligné, listes)
+- [ ] Affichage sûr du texte mis en forme (aperçu, examen, archives), mentions « [à compléter : …] » toujours surlignées
+
+**Terminé quand** : un passage en gras et une liste saisis dans l'éditeur apparaissent tels quels dans le Word signé.
+
+### Lot 10 : mise en production
 
 - [ ] Rôle PostgreSQL dédié à l'API, à la place du compte administrateur `postgres`
 - [ ] Régler un vrai serveur SMTP et vérifier la réception des e-mails
@@ -142,7 +174,7 @@ Chaque lot livre des routes testées **et** les écrans correspondants branchés
 
 ## 3. Ordre et dépendances
 
-Les lots se suivent de 0 à 8, car chacun s'appuie sur le précédent. Deux exceptions :
+Les lots se suivent de 0 à 10, car chacun s'appuie sur le précédent. Deux exceptions :
 
 - le lot 2 peut passer après le lot 4, puisque les seeders fournissent déjà une organisation ;
 - la procuration (lot 7) peut être avancée dès que la génération du Word (lot 6) est prête.

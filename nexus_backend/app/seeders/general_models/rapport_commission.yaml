@@ -1,0 +1,143 @@
+document_type: rapport_commission
+model_version: 1
+language: fr
+voice: "impersonnel, à la troisième personne (« la commission »), sobre et factuel"
+word_template: gabarits/gabarit_rapport_commission.docx
+reference_format: "{type_code}-{year}-{seq:04d}"
+title_format: "Commission {commission} — {periode}"
+system_fields: [organisation, auteur, fonction, commission, periode, mandat, date]
+
+sections:
+  - code: membres
+    numbering: ""
+    title: "Membres de la commission"
+    required: true
+    word_block: membres
+    paragraph_style: normal
+    writing_instruction: "Aucun texte : la section, placée sur la page de garde, ne contient que le tableau RC-01."
+    max_words: 0
+
+  - code: essentiel
+    numbering: "I"
+    title: "L'essentiel du mois"
+    required: true
+    word_block: essentiel
+    paragraph_style: normal
+    writing_instruction: "Restituer en deux phrases au plus le fait marquant du mois et son résultat, à partir de RC-02. Ne pas énumérer les activités, ne pas évaluer le travail de la commission, ne pas conclure."
+    max_words: 60
+
+  - code: activites
+    numbering: "II"
+    title: "Activités réalisées"
+    required: true
+    word_block: activites
+    paragraph_style: normal
+    writing_instruction: "Écrire une seule phrase d'introduction au tableau RC-03, qui annonce les activités du mois sans les recopier ni les compter. Si RC-03 est vide, ne rien écrire d'autre que l'introduction."
+    max_words: 30
+
+  - code: difficultes
+    numbering: "III"
+    title: "Difficultés rencontrées"
+    required: true
+    word_block: difficultes
+    paragraph_style: normal
+    writing_instruction: "Exposer les difficultés de RC-04, avec leur effet sur les activités s'il est indiqué, dans un ton neutre. Si la réponse est « aucune », l'écrire en une phrase. Ne pas proposer de solution qui n'a pas été donnée."
+    max_words: 80
+
+  - code: demandes
+    numbering: "IV"
+    title: "Demandes au Comité Directeur"
+    required: true
+    word_block: demandes
+    paragraph_style: list
+    writing_instruction: "Une ligne par demande de RC-05, formulée comme une demande précise adressée au Comité Directeur (objet et échéance si donnée). Si la réponse est « aucune », écrire une seule ligne : « Aucune demande ce mois-ci. »"
+    max_words: 80
+
+  - code: previsions
+    numbering: "V"
+    title: "Prévisions du mois prochain"
+    required: true
+    word_block: previsions
+    paragraph_style: normal
+    writing_instruction: "Écrire une seule phrase d'introduction au tableau RC-06, sans le recopier. Ne pas ajouter d'engagement qui n'y figure pas."
+    max_words: 25
+
+questions:
+  - code: RC-01
+    order: 1
+    text: "Qui sont les membres de votre commission ?"
+    help: "Une ligne par membre, avec sa fonction dans la commission. Si la liste n'a pas changé depuis le mois dernier, reprenez-la telle quelle. Exemple : KOFFI Aïcha, Vice Présidente de la commission."
+    answer_type: table
+    columns:
+      - { code: nom, label: "Nom et prénoms", type: text }
+      - { code: fonction, label: "Fonction", type: text }
+    required: false
+    feeds: [membres]
+    evaluate: false
+    prefill_from: null
+    show_if: null
+
+  - code: RC-02
+    order: 2
+    text: "Quel est le fait marquant du mois pour votre commission ?"
+    help: "Une ou deux phrases : ce qui s'est passé de plus important et ce que cela a donné. Exemple : la soirée de collecte de fonds a réuni 32 participants et permis de recueillir 250 000 FCFA."
+    answer_type: text_long
+    required: true
+    feeds: [essentiel]
+    evaluate: true
+    min_chars: 20
+    prefill_from: null
+    show_if: null
+
+  - code: RC-03
+    order: 3
+    text: "Quelles activités votre commission a-t-elle menées ce mois-ci ?"
+    help: "Une ligne par activité. Dans « Résultat », indiquez ce qui a été obtenu, avec un chiffre si possible. Exemple : Réunion du Comité Directeur, 21 octobre, compte rendu diffusé à 18 officers."
+    answer_type: table
+    columns:
+      - { code: activite, label: "Activité", type: text }
+      - { code: date, label: "Date", type: text }
+      - { code: resultat, label: "Résultat obtenu", type: text }
+    required: false
+    feeds: [activites]
+    evaluate: false
+    prefill_from: null
+    show_if: null
+
+  - code: RC-04
+    order: 4
+    text: "Avez-vous rencontré des difficultés ce mois-ci ?"
+    help: "Dites ce qui a gêné et, si une activité prévue n'a pas eu lieu, pourquoi. Si tout s'est bien passé, répondez « Aucune ». Exemple : la salle prévue n'était pas disponible, la réunion a été reportée."
+    answer_type: text_long
+    required: true
+    feeds: [difficultes]
+    evaluate: false
+    min_chars: 3
+    prefill_from: null
+    show_if: null
+
+  - code: RC-05
+    order: 5
+    text: "Qu'attendez-vous du Comité Directeur ?"
+    help: "Une demande par ligne : une décision, un budget, un appui. Si vous n'avez rien à demander, répondez « Aucune ». Exemple : valider le partenariat avec l'imprimerie avant le 10 novembre."
+    answer_type: text_long
+    required: true
+    feeds: [demandes]
+    evaluate: true
+    min_chars: 3
+    prefill_from: null
+    show_if: null
+
+  - code: RC-06
+    order: 6
+    text: "Qu'avez-vous prévu pour le mois prochain ?"
+    help: "Une ligne par activité prévue, avec sa date ou « à fixer ». Exemple : Rencontre avec un partenaire, 15 novembre."
+    answer_type: table
+    columns:
+      - { code: activite, label: "Activité prévue", type: text }
+      - { code: date, label: "Date prévue", type: text }
+    required: false
+    feeds: [previsions]
+    evaluate: false
+    prefill_from: null
+    show_if: null

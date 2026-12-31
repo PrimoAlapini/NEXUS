@@ -16,6 +16,7 @@ export const ROUTES = {
   admin: '/admin',
   adminOrganisations: '/admin/organisations',
   adminNewOrganisation: '/admin/organisations/nouvelle',
+  adminModels: '/admin/modeles',
   adminProfile: '/admin/profil',
 
   // Espace organisation
@@ -33,7 +34,7 @@ export const ROUTES = {
 } as const;
 
 /** Onglet de la configuration, ex. /app/configuration?onglet=commissions. */
-export const configurationPath = (tab: 'identite' | 'mandats' | 'commissions' | 'modeles') =>
+export const configurationPath = (tab: 'identite' | 'mandats' | 'commissions' | 'gabarits') =>
   `${ROUTES.configuration}?onglet=${tab}`;
 
 /** Fiche d'une organisation (Super Admin). */

@@ -38,7 +38,7 @@ function StartDocument() {
   const type = parseType(useParams().type);
   const organisationName = useCurrentOrganisation().name;
   const templates = useActiveTemplates();
-  // undefined : chargement ; null : pas de modèle actif pour ce type.
+  // undefined : chargement ; null : pas de gabarit actif pour ce type.
   const template = templates.data
     ? (templates.data.find((item) => item.documentType === type) ?? null)
     : undefined;
@@ -90,7 +90,7 @@ function StartDocument() {
             organisationName={organisationName}
             mandateId={user.mandate?.id}
             officerCommissions={user.commissions}
-            disabled={template === null}
+            disabled={template === null || template?.modelVersion === null}
           />
           <TemplateCard template={template} />
         </div>

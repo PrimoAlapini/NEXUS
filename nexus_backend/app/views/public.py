@@ -1,4 +1,4 @@
-"""Procuration et vérification publique (lot 7)."""
+"""Procuration et vérification publique (lots 7 et 8)."""
 
 from datetime import date, datetime
 from typing import Annotated
@@ -7,22 +7,25 @@ from pydantic import Field, StringConstraints, field_validator
 
 from app.models.enums import DocumentType
 from app.models.verification import Verified
-from app.views.base import View, text
+from app.views.base import View
+from app.views.documents import QuestionAnswer
 
 
 class ProxyInput(View):
-    beneficiary_id: int = Field(ge=1, le=2**63 - 1)
-    meeting: text(150)
-    meeting_date: date
-    place: text(150) | None = None
-    scope: Annotated[str, StringConstraints(strip_whitespace=True, max_length=1000)] | None = None
+    """Valeurs des champs du modèle de procuration, par code (ex. `beneficiaire_nom`)."""
 
-    @field_validator("scope")
-    @classmethod
-    def _scope(cls, value: str | None) -> str | None:
-        if value and "\x00" in value:
-            raise ValueError("Ce texte contient un caractère non autorisé.")
-        return value.replace("\r\n", "\n") if value else None
+    values: dict[
+        Annotated[str, StringConstraints(max_length=30)],
+        Annotated[str, StringConstraints(max_length=12_000)] | None,
+    ] = Field(max_length=60)
+
+
+class ProxyModelView(View):
+    """Le formulaire de la procuration : les champs du modèle publié et son texte fixe."""
+
+    version: int
+    fields: list[QuestionAnswer]
+    fixed_text: str
 
 
 class VerificationView(View):

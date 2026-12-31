@@ -21,6 +21,7 @@ from app.models.reviews import (
     signed_entry,
     submissions,
 )
+from app.models.documents import section_contents
 from app.models.signing import can_read
 from app.models.user import User
 from app.views.reviews import CorrectionInput, SignedDocument, SignedSummary
@@ -39,6 +40,7 @@ def _signed_view(db: DbSession, current: CurrentAccount, entry: SignedEntry) -> 
     is_org_admin = Role.ORG_ADMIN in current.access.roles
     return SignedDocument.of(
         entry,
+        sections=section_contents(db, entry.version),
         mandate=mandate,
         commission=db.get(Commission, document.commission_id) if document.commission_id else None,
         project=db.get(Document, document.project_id) if document.project_id else None,

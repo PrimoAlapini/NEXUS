@@ -1,0 +1,253 @@
+document_type: document_projet
+model_version: 1
+language: fr
+voice: "impersonnel"
+word_template: gabarits/gabarit_document_projet.docx
+reference_format: "{type_code}-{year}-{seq:04d}"
+system_fields: [organisation, auteur, fonction, mandat, date]
+
+sections:
+  - code: resume
+    numbering: "I"
+    title: "Résumé"
+    required: true
+    word_block: resume
+    paragraph_style: normal
+    writing_instruction: "En un seul paragraphe, dire ce que fera le projet DP-01 (d'après DP-02, en une phrase), pour qui (DP-03), où (DP-04), quand (DP-05), dans quel but (DP-08) et pour quel budget total (DP-11). Ton factuel ; ne pas justifier le projet ni détailler les activités."
+    max_words: 90
+
+  - code: contexte
+    numbering: "II"
+    title: "Contexte et justification"
+    required: true
+    word_block: contexte
+    paragraph_style: normal
+    writing_instruction: "Exposer le problème ou le besoin décrit dans DP-07, puis expliquer en une phrase en quoi le projet y répond. Ne pas décrire les activités ni présenter l'organisation."
+    max_words: 180
+
+  - code: objectifs
+    numbering: "III"
+    title: "Objectifs et résultats attendus"
+    required: true
+    word_block: objectifs
+    paragraph_style: normal
+    writing_instruction: "Énoncer l'objectif général (DP-08) en une phrase, puis introduire en une phrase le tableau des résultats attendus (DP-09) sans en recopier les lignes."
+    max_words: 70
+
+  - code: deroulement
+    numbering: "IV"
+    title: "Déroulement prévu"
+    required: true
+    word_block: deroulement
+    paragraph_style: normal
+    writing_instruction: "Décrire ce qui sera fait, dans l'ordre chronologique, à partir de DP-02, en situant les bénéficiaires (DP-03), le lieu (DP-04) et la période (DP-05). Si le tableau des étapes (DP-06) est renseigné, l'annoncer par une courte phrase finale sans le recopier."
+    max_words: 220
+
+  - code: budget
+    numbering: "V"
+    title: "Budget prévisionnel"
+    required: true
+    word_block: budget
+    paragraph_style: normal
+    writing_instruction: "Indiquer le budget total (DP-11) en une phrase, puis introduire en une phrase les tableaux des dépenses (DP-10) et des ressources (DP-12), sans recopier leurs lignes ni commenter l'équilibre du budget."
+    max_words: 60
+
+  - code: equipe
+    numbering: "VI"
+    title: "Équipe projet"
+    required: false
+    word_block: equipe
+    paragraph_style: normal
+    writing_instruction: "Écrire une seule phrase qui introduit le tableau de l'équipe (DP-13), sans le recopier."
+    max_words: 30
+
+  - code: risques
+    numbering: "VII"
+    title: "Risques et mesures prévues"
+    required: false
+    word_block: risques
+    paragraph_style: normal
+    writing_instruction: "Écrire une seule phrase qui introduit le tableau des risques et des mesures prévues (DP-14), sans le recopier ni ajouter de risque."
+    max_words: 30
+
+questions:
+  - code: DP-01
+    order: 1
+    text: "Quel est le titre du projet ?"
+    help: "Un titre court et parlant. Exemple : Femme, lève-toi !"
+    answer_type: text_short
+    required: true
+    feeds: [resume]
+    evaluate: false
+    min_chars: 3
+    project_title: true
+    prefill_from: null
+    show_if: null
+
+  - code: DP-02
+    order: 2
+    text: "Que fera concrètement le projet ?"
+    help: "Décrivez les principales actions, dans l'ordre. Exemple : lancer un appel à candidatures, sélectionner 26 jeunes, les former six mois à la couture et à la coiffure, puis les aider à ouvrir leur atelier."
+    answer_type: text_long
+    required: true
+    feeds: [resume, deroulement]
+    evaluate: true
+    min_chars: 80
+    prefill_from: null
+    show_if: null
+
+  - code: DP-03
+    order: 3
+    text: "Qui sont les bénéficiaires, et combien sont-ils ?"
+    help: "Le public visé et son nombre. Exemple : 50 jeunes diplômés en recherche d'emploi à Cotonou."
+    answer_type: text_short
+    required: true
+    feeds: [resume, deroulement]
+    evaluate: false
+    min_chars: 5
+    prefill_from: null
+    show_if: null
+
+  - code: DP-04
+    order: 4
+    text: "Où se déroulera le projet ?"
+    help: "Le lieu ou la zone. Exemple : 11e arrondissement de Cotonou."
+    answer_type: text_short
+    required: true
+    feeds: [resume, deroulement]
+    evaluate: false
+    min_chars: 3
+    prefill_from: null
+    show_if: null
+
+  - code: DP-05
+    order: 5
+    text: "Quand se déroulera le projet ?"
+    help: "Une date ou une période. Exemple : samedi 20 juin 2026, ou d'avril à septembre 2026."
+    answer_type: text_short
+    required: true
+    feeds: [resume, deroulement]
+    evaluate: false
+    min_chars: 4
+    prefill_from: null
+    show_if: null
+
+  - code: DP-06
+    order: 6
+    text: "Quelles sont les grandes étapes, et quand ?"
+    help: "Une ligne par étape. Exemple : Appel à candidatures, janvier 2026 ; Formations, avril à juin 2026 ; Rapport final, juillet 2026."
+    answer_type: table
+    columns:
+      - { code: etape, label: "Étape", type: text }
+      - { code: periode, label: "Période", type: text }
+    required: false
+    feeds: [deroulement]
+    evaluate: false
+    prefill_from: null
+    show_if: null
+
+  - code: DP-07
+    order: 7
+    text: "Quel problème ou quel besoin le projet veut-il traiter ?"
+    help: "Ce que vous avez constaté et pourquoi il faut agir. Exemple : beaucoup de jeunes diplômés ne savent pas rédiger un CV ni réussir un entretien, et leurs candidatures sont écartées."
+    answer_type: text_long
+    required: true
+    feeds: [contexte]
+    evaluate: true
+    min_chars: 60
+    prefill_from: null
+    show_if: null
+
+  - code: DP-08
+    order: 8
+    text: "Quel est l'objectif principal du projet ?"
+    help: "Une phrase qui dit le changement recherché. Exemple : Améliorer l'employabilité des jeunes diplômés de Cotonou."
+    answer_type: text_short
+    required: true
+    feeds: [resume, objectifs]
+    evaluate: true
+    min_chars: 15
+    prefill_from: null
+    show_if: null
+
+  - code: DP-09
+    order: 9
+    text: "Quels résultats chiffrés visez-vous ?"
+    help: "Une ligne par résultat, avec le chiffre visé. Exemples : Jeunes formés, 50 ; Arbres plantés, 500 ; Fonds collectés (FCFA), 2000000 ; Participants au gala, 150."
+    answer_type: table
+    columns:
+      - { code: indicateur, label: "Indicateur", type: text }
+      - { code: valeur_prevue, label: "Valeur prévue", type: number }
+    required: true
+    feeds: [objectifs]
+    evaluate: false
+    prefill_from: null
+    show_if: null
+
+  - code: DP-10
+    order: 10
+    text: "Quelles dépenses prévoyez-vous ?"
+    help: "Une ligne par poste, montant en FCFA. Exemple : Location de salle, 100000 ; Collation, 60000 ; Visuels de communication, 25000."
+    answer_type: table
+    columns:
+      - { code: poste, label: "Poste de dépense", type: text }
+      - { code: montant_prevu, label: "Montant prévu (FCFA)", type: number }
+    required: true
+    feeds: [budget]
+    evaluate: false
+    prefill_from: null
+    show_if: null
+
+  - code: DP-11
+    order: 11
+    text: "Quel est le budget total, en FCFA ?"
+    help: "Le total de vos dépenses prévues. Exemple : 224500. Indiquez 0 si le projet ne coûte rien."
+    answer_type: number
+    required: true
+    feeds: [resume, budget]
+    evaluate: false
+    prefill_from: null
+    show_if: null
+
+  - code: DP-12
+    order: 12
+    text: "Qui financera ou soutiendra le projet ?"
+    help: "Une ligne par source : l'organisation, un partenaire, un sponsor. Le montant peut rester vide pour un apport en nature. Exemple : Caisse de l'organisation, Financement, 150000 ; Hôtel du Port, Salle offerte."
+    answer_type: table
+    columns:
+      - { code: source, label: "Source", type: text }
+      - { code: nature, label: "Nature de l'apport", type: text }
+      - { code: montant_prevu, label: "Montant prévu (FCFA)", type: number }
+    required: false
+    feeds: [budget]
+    evaluate: false
+    prefill_from: null
+    show_if: null
+
+  - code: DP-13
+    order: 13
+    text: "Qui compose l'équipe projet ?"
+    help: "Une ligne par membre, avec son rôle. Exemple : Secrétaire, Presca SETAGNIN ; Responsable communication, Lorenda HOUETO."
+    answer_type: table
+    columns:
+      - { code: role, label: "Rôle", type: text }
+      - { code: nom, label: "Nom et prénom", type: text }
+    required: false
+    feeds: [equipe]
+    evaluate: false
+    prefill_from: null
+    show_if: null
+
+  - code: DP-14
+    order: 14
+    text: "Qu'est-ce qui pourrait mal tourner, et que prévoyez-vous ?"
+    help: "Une ligne par risque, avec la parade prévue. Exemple : Salle indisponible, réserver par écrit un mois avant et garder une salle de repli."
+    answer_type: table
+    columns:
+      - { code: risque, label: "Risque", type: text }
+      - { code: mesure, label: "Mesure prévue", type: text }
+    required: false
+    feeds: [risques]
+    evaluate: false
+    prefill_from: null
+    show_if: null

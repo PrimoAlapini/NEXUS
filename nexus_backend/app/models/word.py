@@ -7,7 +7,8 @@ document, les en-têtes et les pieds de page :
 
 | Balise | Remplacée par |
 | --- | --- |
-| `{{corps}}` | les parties du texte validé : titre en gras, puis le texte, un paragraphe par ligne |
+| `{{corps}}` | les rubriques du texte validé : titre en gras, le texte (un paragraphe par ligne, une puce par ligne pour une liste), puis ses tableaux |
+| `{{<bloc>}}` | la rubrique dont le `word_block` porte ce nom (ex. `{{membres}}`), à la place de `{{corps}}` (décision D12) |
 | `{{titre}}`, `{{organisation}}`, `{{mandat}}`, `{{commission}}`, `{{version}}` | le contexte |
 | `{{reference}}`, `{{code}}`, `{{date}}`, `{{signataire}}`, `{{fonction}}` | la signature |
 | `{{signature}}` | le bloc de signature (texte et tracé), dans le corps du document seulement |
@@ -40,7 +41,7 @@ _IMAGE_WIDTH = 5 * 360_000
 # Un paragraphe sans paragraphe imbriqué (ceux des zones de texte sont traités à part).
 _PARAGRAPH = re.compile(r"<w:p(?=[\s>])[^>]*(?<!/)>(?:(?!<w:p[\s>]).)*?</w:p>", re.S)
 _TEXT = re.compile(r"<w:t(?:\s[^>]*)?>(.*?)</w:t>", re.S)
-_TAG = re.compile(r"\{\{\s*([a-z]+)\s*\}\}")
+_TAG = re.compile(r"\{\{\s*([a-z][a-z0-9_]*)\s*\}\}")
 # Caractères interdits en XML 1.0.
 _INVALID_XML = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]")
 
@@ -53,6 +54,12 @@ class WordError(Exception):
 class Section:
     title: str
     body: str
+    # « list » : une puce par ligne.
+    style: str = "normal"
+    # Balise de bloc du gabarit (ex. « membres ») ; absente du gabarit : la rubrique va dans {{corps}}.
+    block: str = ""
+    # Tableaux écrits après le texte : { "columns": [...], "numeric": [...], "rows": [[...]] }.
+    tables: list[dict] = field(default_factory=list)
 
 
 @dataclass(frozen=True)
@@ -136,19 +143,36 @@ def _read(archive: zipfile.ZipFile, name: str) -> str:
 
 
 def _values(content: WordContent) -> dict[str, str]:
+    """Valeurs des balises de texte. Sans signature, celles de la signature viennent de `extra`
+    (la procuration y met `date` et `fonction`)."""
     signature = content.signature
-    return content.extra | {
+    values = {"reference": "", "code": "", "date": "", "signataire": "", "fonction": ""}
+    values |= content.extra
+    values |= {
         "titre": content.title,
         "organisation": content.organisation,
         "mandat": content.mandate,
         "commission": content.commission,
         "version": str(content.version) if content.version else "",
-        "reference": signature.reference if signature else "",
-        "code": signature.code if signature else "",
-        "date": signature.date if signature else content.extra.get("date", ""),
-        "signataire": signature.signer if signature else "",
-        "fonction": signature.role if signature else "",
     }
+    if signature is not None:
+        values |= {
+            "reference": signature.reference,
+            "code": signature.code,
+            "date": signature.date,
+            "signataire": signature.signer,
+            "fonction": signature.role,
+        }
+    return values
+
+
+def tags_in(template: bytes) -> set[str]:
+    """Balises présentes dans le corps du gabarit (sans les accolades)."""
+    try:
+        document = _read(zipfile.ZipFile(io.BytesIO(template)), "word/document.xml")
+    except (zipfile.BadZipFile, KeyError, RuntimeError, NotImplementedError, OSError, EOFError, WordError):
+        return set()
+    return set(_TAG.findall(re.sub(r"<[^>]*>", "", document)))
 
 
 # ── Paragraphes ──
@@ -209,13 +233,22 @@ def _fill_text(xml: str, values: dict[str, str]) -> str:
 
 
 def _fill_document(xml: str, content: WordContent, values: dict[str, str]) -> str:
-    has_signature_tag = "{{signature}}" in _TAG.sub(
-        lambda m: "{{" + m.group(1) + "}}", re.sub(r"<[^>]*>", "", xml)
-    )
-    body_done = False
+    present = set(_TAG.findall(re.sub(r"<[^>]*>", "", xml)))
+    has_signature_tag = "signature" in present
+    # Rubriques placées à leur balise de bloc, si le gabarit la contient ; les autres dans {{corps}}.
+    reserved = set(values) | {"corps", "signature"}
+    blocks: dict[str, list[Section]] = {}
+    body: list[Section] = []
+    for section in content.sections:
+        if section.block and section.block in present and section.block not in reserved:
+            blocks.setdefault(section.block, []).append(section)
+        else:
+            body.append(section)
+    special = ["corps", "signature", *blocks]
+    splitter = re.compile("(" + "|".join(re.escape("{{" + name + "}}") for name in special) + ")")
+    done: set[str] = set()
 
     def fill(match: re.Match[str]) -> str:
-        nonlocal body_done
         paragraph = match.group(0)
         text = _paragraph_text(paragraph)
         if not _TAG.search(text):
@@ -224,15 +257,21 @@ def _fill_document(xml: str, content: WordContent, values: dict[str, str]) -> st
         normalised = _TAG.sub(lambda m: "{{" + m.group(1) + "}}", text)
         output: list[str] = []
         # Le texte autour d'une balise de bloc garde son propre paragraphe.
-        for piece in re.split(r"(\{\{corps\}\}|\{\{signature\}\})", normalised):
-            if piece == "{{corps}}" and not body_done:
-                body_done = True
-                output.extend(_body(content.sections, opening, ppr, rpr))
-                if not has_signature_tag and content.signature:
-                    output.extend(_signature_block(content.signature, opening, ppr, rpr))
-            elif piece == "{{signature}}":
+        for piece in splitter.split(normalised):
+            name = piece[2:-2] if piece.startswith("{{") and piece.endswith("}}") else ""
+            if name == "corps":
+                if "corps" not in done:
+                    done.add("corps")
+                    output.extend(_body(body, opening, ppr, rpr))
+                    if not has_signature_tag and content.signature:
+                        output.extend(_signature_block(content.signature, opening, ppr, rpr))
+            elif name == "signature":
                 if content.signature:
                     output.extend(_signature_block(content.signature, opening, ppr, rpr))
+            elif name in blocks:
+                if name not in done:
+                    done.add(name)
+                    output.extend(_body(blocks[name], opening, ppr, rpr))
             elif piece.strip():
                 output.append(f"{opening}{ppr}{_run(_replace_tags(piece, values), rpr)}</w:p>")
         return "".join(output)
@@ -246,9 +285,61 @@ def _body(sections: list[Section], opening: str, ppr: str, rpr: str) -> list[str
         if section.title:
             keep = ppr.replace("<w:pPr>", "<w:pPr><w:keepNext/>", 1) if ppr else "<w:pPr><w:keepNext/></w:pPr>"
             paragraphs.append(f"{opening}{keep}{_run(section.title, _bold(rpr))}</w:p>")
-        for line in section.body.split("\n"):
-            paragraphs.append(f"{opening}{ppr}{_run(line, rpr)}</w:p>" if line else f"{opening}{ppr}</w:p>")
+        if section.body:
+            for line in section.body.split("\n"):
+                if section.style == "list":
+                    if line.strip():
+                        paragraphs.append(f"{opening}{ppr}{_run('• ' + line.strip(), rpr)}</w:p>")
+                elif line:
+                    paragraphs.append(f"{opening}{ppr}{_run(line, rpr)}</w:p>")
+                else:
+                    paragraphs.append(f"{opening}{ppr}</w:p>")
+        for table in section.tables:
+            paragraphs.append(_table(table, rpr))
+            paragraphs.append(f"{opening}{ppr}</w:p>")
     return paragraphs
+
+
+# Largeur utile d'une page A4 avec des marges de 2,5 cm, en vingtièmes de point.
+_TABLE_WIDTH = 9000
+
+
+def _cell(text: str, rpr: str, width: int, *, header: bool, numeric: bool) -> str:
+    shading = '<w:shd w:val="clear" w:color="auto" w:fill="E7E6E6"/>' if header else ""
+    align = '<w:jc w:val="right"/>' if numeric and not header else ""
+    return (
+        f'<w:tc><w:tcPr><w:tcW w:w="{width}" w:type="dxa"/>{shading}</w:tcPr>'
+        f'<w:p><w:pPr><w:spacing w:before="40" w:after="40"/>{align}</w:pPr>'
+        f"{_run(text, _bold(rpr) if header else rpr)}</w:p></w:tc>"
+    )
+
+
+def _table(table: dict, rpr: str) -> str:
+    """Un tableau Word bordé, ligne d'en-tête grisée et répétée sur chaque page."""
+    columns = table["columns"]
+    numeric = table.get("numeric") or [False] * len(columns)
+    width = _TABLE_WIDTH // max(len(columns), 1)
+    border = 'w:val="single" w:sz="4" w:space="0" w:color="auto"'
+    borders = "".join(f"<w:{side} {border}/>" for side in ("top", "left", "bottom", "right", "insideH", "insideV"))
+    xml = [
+        '<w:tbl><w:tblPr><w:tblW w:w="5000" w:type="pct"/>'
+        f"<w:tblBorders>{borders}</w:tblBorders>"
+        '<w:tblCellMar><w:left w:w="80" w:type="dxa"/><w:right w:w="80" w:type="dxa"/></w:tblCellMar>'
+        "</w:tblPr><w:tblGrid>",
+        "".join(f'<w:gridCol w:w="{width}"/>' for _ in columns),
+        "</w:tblGrid><w:tr><w:trPr><w:tblHeader/></w:trPr>",
+        "".join(_cell(label, rpr, width, header=True, numeric=False) for label in columns),
+        "</w:tr>",
+    ]
+    for row in table["rows"]:
+        xml.append("<w:tr>")
+        xml.extend(
+            _cell(value, rpr, width, header=False, numeric=numeric[index] if index < len(numeric) else False)
+            for index, value in enumerate(row)
+        )
+        xml.append("</w:tr>")
+    xml.append("</w:tbl>")
+    return "".join(xml)
 
 
 def _signature_block(content: SignaturePart, opening: str, ppr: str, rpr: str) -> list[str]:

@@ -9,6 +9,7 @@ import { Card } from '@/shared/ui/Card';
 import { Dialog } from '@/shared/ui/Dialog';
 import { useSaveSections, useValidateDraft } from '../api';
 import { countToComplete, type DocumentDetail } from '../types';
+import { PaperTable } from './DocumentPaper';
 
 /** Délai sans frappe avant l'enregistrement automatique. */
 const SAVE_DELAY = 800;
@@ -21,7 +22,8 @@ interface DraftStepProps {
 
 /**
  * Relecture du brouillon (maquette 12, note « Update pour la maquette » §3).
- * Un seul texte brut, lu de haut en bas : titres I, II, III verrouillés, texte librement modifiable.
+ * Un seul texte brut, lu de haut en bas : titres I, II, III verrouillés, texte rédigé par l'IA et
+ * librement modifiable ; les tableaux, recopiés des réponses, se corrigent dans le questionnaire.
  * Chaque correction s'enregistre seule. « Valider le brouillon » ouvre la confirmation (maquette 13).
  */
 export function DraftStep({ document, onEditAnswers }: DraftStepProps) {
@@ -152,11 +154,22 @@ export function DraftStep({ document, onEditAnswers }: DraftStepProps) {
                 {section.title}
                 <Lock className="size-3 text-muted" aria-label={t('documents.draft.lockedTitle')} />
               </h3>
+              {section.style === 'list' && (
+                <p className="mt-1 text-xs text-muted">{t('documents.draft.listHint')}</p>
+              )}
               <DraftText
                 value={bodies[section.position] ?? ''}
                 onChange={(text) => updateText(section.position, text)}
                 labelledBy={`draft-title-${section.position}`}
               />
+              {section.tables.length > 0 && (
+                <div className="mt-3 space-y-2">
+                  {section.tables.map((table, index) => (
+                    <PaperTable key={index} table={table} />
+                  ))}
+                  <p className="text-xs text-muted">{t('documents.draft.tablesHint')}</p>
+                </div>
+              )}
             </section>
           ))}
         </article>

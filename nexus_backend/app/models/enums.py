@@ -34,13 +34,6 @@ class DocumentStatus(StrEnum):
     ARCHIVED = "archived"
 
 
-class AnswerType(StrEnum):
-    SHORT = "short"
-    LONG = "long"
-    NUMBER = "number"
-    DATE = "date"
-
-
 class ReviewDecision(StrEnum):
     ARCHIVED = "archived"
     CORRECTION_REQUESTED = "correction_requested"

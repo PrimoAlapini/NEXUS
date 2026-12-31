@@ -8,6 +8,7 @@ from app.controllers import (
     health_controller,
     mandate_controller,
     member_controller,
+    model_controller,
     organisation_controller,
     platform_controller,
     public_controller,
@@ -19,6 +20,7 @@ api_router = APIRouter()
 api_router.include_router(health_controller.router)
 api_router.include_router(auth_controller.router)
 api_router.include_router(platform_controller.router)
+api_router.include_router(model_controller.router)
 api_router.include_router(organisation_controller.router)
 api_router.include_router(mandate_controller.router)
 api_router.include_router(template_controller.router)

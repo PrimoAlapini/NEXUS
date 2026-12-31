@@ -307,27 +307,20 @@ def test_templates(sg, db):
     assert upload.status_code == 201 and upload.json()["fileName"] == "Fiche projet.docx"
     file_id = upload.json()["fileId"]
 
-    # Sans questions : les questions par défaut du type (décision D5).
+    # Un gabarit n'est que le Word de sortie : les questions viennent du modèle général.
     first = sg.post("/api/templates", json={"documentType": "DPJ", "title": "Fiche projet", "fileId": file_id}).json()
-    assert first["version"] == 1 and first["fileName"] == "Fiche projet.docx"
-    assert [q["key"] for q in first["questions"]][:2] == ["idee", "public"]
+    assert first["version"] == 1 and first["fileName"] == "Fiche projet.docx" and "questions" not in first
 
-    # Nouvelle version sans fichier : même fichier, nouvelles questions.
-    question = {"section": "Résumé", "key": "resume", "label": "En une phrase ?", "answerType": "short", "required": True}
-    second = sg.post("/api/templates", json={"documentType": "DPJ", "title": "Fiche projet v2", "questions": [question]}).json()
+    # Nouvelle version sans fichier : même fichier, nouveau titre.
+    second = sg.post("/api/templates", json={"documentType": "DPJ", "title": "Fiche projet v2"}).json()
     assert second["version"] == 2 and second["fileName"] == "Fiche projet.docx"
-    assert second["questions"] == [question]
-
-    # Sans questions : celles de la version active sont reprises.
-    third = sg.post("/api/templates", json={"documentType": "DPJ", "title": "v3", "fileId": file_id}).json()
-    assert third["questions"] == [question]
 
     active = {s["documentType"]: s["active"] for s in sg.get("/api/templates").json()}
-    assert active["DPJ"]["version"] == 3 and active["RMC"] is None
+    assert active["DPJ"]["version"] == 2 and active["RMC"] is None
     assert sg.get(f"/api/templates/{first['id']}").json()["version"] == 1  # l'historique reste
 
-    proxy = sg.post("/api/templates", json={"documentType": "PRO", "title": "Procuration", "fileId": file_id}).json()
-    assert proxy["questions"] == []
+    proxy = sg.post("/api/templates", json={"documentType": "PRO", "title": "Procuration", "fileId": file_id})
+    assert proxy.status_code == 201
 
 
 def test_templates_refused(sg, db, new_client, mails):
@@ -342,17 +335,6 @@ def test_templates_refused(sg, db, new_client, mails):
 
     file_id = send_file(sg, "/api/templates/files", docx()).json()["fileId"]
     base = {"documentType": "RMC", "title": "Rapport", "fileId": file_id}
-    question = {"section": "S", "key": "cle", "label": "Q ?", "answerType": "long"}
-    cases = [
-        ({"questions": []}, "questions"),
-        ({"questions": [question, question]}, "key"),
-        ({"questions": [question | {"key": "Clé avec espace"}]}, "key"),
-        ({"questions": [question | {"answerType": "fichier"}]}, "answerType"),
-        ({"documentType": "PRO", "questions": [question]}, "questions"),
-    ]
-    for change, field in cases:
-        response = sg.post("/api/templates", json=base | change)
-        assert response.status_code == 422 and field in messages(response), change
 
     # Le fichier d'une autre organisation est introuvable.
     admin = new_client()
@@ -400,7 +382,7 @@ def test_onboarding_of_a_new_organisation(new_client, db, mails):
     assert [to for to, _, _ in mails[1:]] == ["ana@mda.test", "bob@mda.test"]
 
     done = sg.post("/api/onboarding/complete").json()
-    assert done == {"completed": True, "step": "modeles", "hasActiveMandate": True, "commissions": 2, "templates": 1, "members": 2}
+    assert done == {"completed": True, "step": "gabarits", "hasActiveMandate": True, "commissions": 2, "templates": 1, "members": 2}
     assert sg.post("/api/onboarding/complete").status_code == 200  # répétable
 
     # Après déconnexion, tout est retrouvé.

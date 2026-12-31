@@ -1,4 +1,9 @@
-import type { DocumentSummary, ReviewInfo, SignatureInfo } from '@/features/documents';
+import type {
+  DocumentSummary,
+  DraftSection,
+  ReviewInfo,
+  SignatureInfo,
+} from '@/features/documents';
 import type { DocumentStatus } from '@/shared/domain';
 
 /** Une version signée dans la file « À valider » ou les archives (GET /submissions, /archives). */
@@ -22,7 +27,7 @@ export interface SignedDocument extends DocumentSummary {
   plannedDate: string | null;
   periodMonth: string | null;
   periodLabel: string | null;
-  sections: { position: number; title: string; body: string }[];
+  sections: DraftSection[];
   signature: SignatureInfo;
   review: ReviewInfo | null;
   /** Versions signées du document que ce compte peut lire et télécharger. */

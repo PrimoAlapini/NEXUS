@@ -2,7 +2,12 @@ import { FileText } from 'lucide-react';
 import { Fragment } from 'react';
 import { t } from '@/locales';
 import { cn } from '@/shared/lib/cn';
-import { TO_COMPLETE_PATTERN, type DocumentSection, type SignatureInfo } from '../types';
+import {
+  TO_COMPLETE_PATTERN,
+  type DocumentSection,
+  type SectionTable,
+  type SignatureInfo,
+} from '../types';
 import { SignatureBlock } from './SignatureBlock';
 
 interface DocumentPaperProps {
@@ -16,7 +21,7 @@ interface DocumentPaperProps {
 
 /**
  * Aperçu du contenu sur une « feuille » blanche (maquettes 14, 16, 21), dans les deux modes.
- * Les mentions « [à compléter : …] » sont surlignées.
+ * Les mentions « [à compléter : …] » sont surlignées ; les tableaux suivent le texte de leur rubrique.
  */
 export function DocumentPaper({
   organisationName,
@@ -40,11 +45,29 @@ export function DocumentPaper({
           {title}
         </h2>
         {sections.map((section, index) => (
-          <section key={index} className="space-y-1.5">
+          <section key={index} className="space-y-2">
             <h3 className="text-xl font-semibold text-paper-heading">{section.title}</h3>
-            <p className="font-serif text-[0.95rem] leading-relaxed whitespace-pre-line">
-              <HighlightedText text={section.text} />
-            </p>
+            {section.style === 'list' ? (
+              <ul className="list-disc space-y-1 pl-6 font-serif text-[0.95rem] leading-relaxed">
+                {section.text
+                  .split('\n')
+                  .filter((line) => line.trim())
+                  .map((line, item) => (
+                    <li key={item}>
+                      <HighlightedText text={line} />
+                    </li>
+                  ))}
+              </ul>
+            ) : (
+              section.text && (
+                <p className="font-serif text-[0.95rem] leading-relaxed whitespace-pre-line">
+                  <HighlightedText text={section.text} />
+                </p>
+              )
+            )}
+            {section.tables?.map((table, item) => (
+              <PaperTable key={item} table={table} />
+            ))}
           </section>
         ))}
         {signature && <SignatureBlock signature={signature.info} imageUrl={signature.imageUrl} />}
@@ -64,5 +87,45 @@ export function HighlightedText({ text }: { text: string }) {
     ) : (
       <Fragment key={index}>{part}</Fragment>
     ),
+  );
+}
+
+/** Tableau recopié des réponses, bordé comme dans le Word. */
+export function PaperTable({ table }: { table: SectionTable }) {
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full border-collapse font-serif text-sm">
+        <thead>
+          <tr>
+            {table.columns.map((column, index) => (
+              <th
+                key={index}
+                scope="col"
+                className="border border-paper-border bg-paper-border/40 px-2 py-1.5 text-left font-semibold"
+              >
+                {column}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {table.rows.map((row, index) => (
+            <tr key={index}>
+              {row.map((cell, column) => (
+                <td
+                  key={column}
+                  className={cn(
+                    'border border-paper-border px-2 py-1.5 align-top',
+                    table.numeric[column] && 'text-right tabular-nums',
+                  )}
+                >
+                  {cell}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }

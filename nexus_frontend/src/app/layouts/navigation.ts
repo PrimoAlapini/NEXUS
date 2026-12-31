@@ -1,6 +1,7 @@
 import {
   Archive,
   Building2,
+  FileCode2,
   FileText,
   Home,
   Inbox,
@@ -58,7 +59,10 @@ export const ORG_NAVIGATION: NavSection[] = [
 export const ADMIN_NAVIGATION: NavSection[] = [
   {
     titleKey: 'nav.sections.platform',
-    items: [{ to: ROUTES.adminOrganisations, labelKey: 'nav.organisations', icon: Building2 }],
+    items: [
+      { to: ROUTES.adminOrganisations, labelKey: 'nav.organisations', icon: Building2 },
+      { to: ROUTES.adminModels, labelKey: 'nav.models', icon: FileCode2 },
+    ],
   },
 ];
 

@@ -1,0 +1,69 @@
+document_type: procuration
+model_version: 1
+language: fr
+mode: fixed_text_with_fields        # pas d'IA, texte verrouillé
+word_template: gabarits/gabarit_procuration.docx
+reference_format: "{type_code}-{year}-{seq:04d}"
+title_format: "Fiche de procuration"
+system_fields: [organisation, organisation_coordonnees, mandant_nom, mandant_prenoms, fonction, date]
+submission: none                    # le parcours s'arrête à l'état signé
+
+fixed_text:
+  code: principal
+  text: "Dans le respect des statuts et règlement de la {meta.organisation}, la présente procuration est délivrée pour servir et valoir ce que de droit."
+
+fields:
+  - code: beneficiaire_nom
+    order: 1
+    label: "Nom de la personne qui vous représente"
+    help: "Exemple : HOUNGUE."
+    type: text_short
+    required: true
+    min_chars: 2
+  - code: beneficiaire_prenoms
+    order: 2
+    label: "Ses prénoms"
+    help: "Exemple : Merry."
+    type: text_short
+    required: true
+    min_chars: 2
+  - code: beneficiaire_poste
+    order: 3
+    label: "Son poste ou statut"
+    help: "Exemple : Membre."
+    type: text_short
+    required: true
+    min_chars: 3
+  - code: evenement
+    order: 4
+    label: "Pour quel événement ?"
+    help: "Exemples : Assemblée Générale Ordinaire, réunion du Comité Directeur Local, conférence, soirée de gala."
+    type: text_short
+    required: true
+    min_chars: 3
+  - code: date_evenement
+    order: 5
+    label: "Date de l'événement"
+    help: "Choisissez la date dans le calendrier."
+    type: date
+    required: true
+  - code: heure_evenement
+    order: 6
+    label: "Heure (facultatif)"
+    help: "Laissez vide si vous ne la connaissez pas encore. Exemple : 15 h."
+    type: time
+    required: false
+  - code: lieu_evenement
+    order: 7
+    label: "Lieu (facultatif)"
+    help: "Laissez vide si vous ne le connaissez pas encore. Exemple : Mairie de Cotonou."
+    type: text_short
+    required: false
+    min_chars: 2
+  - code: lieu_etablissement
+    order: 8
+    label: "Où êtes-vous en ce moment ?"
+    help: "Ville où vous signez la procuration. Exemple : Lille."
+    type: text_short
+    required: true
+    min_chars: 2

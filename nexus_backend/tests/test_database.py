@@ -12,6 +12,7 @@ from app.models import (
     Document,
     DocumentTemplate,
     DocumentVersion,
+    GeneralModel,
     Mandate,
     Organisation,
     Signature,
@@ -117,7 +118,8 @@ def test_signed_document_cannot_be_deleted(db, mandate):
     )
     db.add(template)
     db.flush()
-    version = DocumentVersion(document_id=draft.id, version=1, template_id=template.id)
+    model = db.scalars(select(GeneralModel).where(GeneralModel.document_type == DocumentType.DPJ)).first()
+    version = DocumentVersion(document_id=draft.id, version=1, template_id=template.id, model_id=model.id)
     db.add(version)
     db.flush()
     db.add(

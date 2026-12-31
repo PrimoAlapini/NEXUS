@@ -32,17 +32,6 @@ export interface SavedCommission {
   name: string;
 }
 
-export const ANSWER_TYPES = ['short', 'long', 'number', 'date'] as const;
-export type AnswerType = (typeof ANSWER_TYPES)[number];
-
-export interface TemplateQuestion {
-  section: string;
-  key: string;
-  label: string;
-  answerType: AnswerType;
-  required: boolean;
-}
-
 export interface Template {
   id: number;
   documentType: DocumentType;
@@ -50,16 +39,15 @@ export interface Template {
   title: string;
   fileName: string | null;
   createdAt: string;
-  questions: TemplateQuestion[];
 }
 
-/** Un type de document et son modèle actif. */
+/** Un type de document et son gabarit Word actif. */
 export interface TemplateSlot {
   documentType: DocumentType;
   active: Template | null;
 }
 
-export type OnboardingStep = 'identite' | 'commissions' | 'modeles';
+export type OnboardingStep = 'identite' | 'commissions' | 'gabarits';
 
 export interface OnboardingState {
   completed: boolean;

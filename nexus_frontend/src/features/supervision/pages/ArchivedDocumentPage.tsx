@@ -5,6 +5,7 @@ import {
   DocumentPaper,
   SignatureReceipt,
   signatureImageUrl,
+  toPaper,
   VersionHistory,
   versionFileUrl,
 } from '@/features/documents';
@@ -95,10 +96,7 @@ function ArchivedDocument({ document }: { document: SignedDocument }) {
       <DocumentPaper
         organisationName={organisationName}
         title={document.title}
-        sections={document.sections.map((section) => ({
-          title: section.title,
-          text: section.body,
-        }))}
+        sections={toPaper(document.sections)}
         signature={{
           info: document.signature,
           imageUrl: signatureImageUrl(document.id, document.version),

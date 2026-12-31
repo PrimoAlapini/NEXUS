@@ -6,13 +6,12 @@ from typing import Annotated, Literal
 from pydantic import Field, StringConstraints
 
 from app.models.configuration import Onboarding
-from app.models.enums import AnswerType, DocumentType
+from app.models.enums import DocumentType
 from app.models.file import StoredFile
 from app.models.mandate import Commission, Mandate
 from app.models.organisation import Organisation
 from app.models.reference import mandate_code
 from app.models.template import DocumentTemplate
-from app.models.templates import QuestionData
 from app.views.base import View, text
 
 # ── Organisation ──
@@ -113,28 +112,7 @@ class MeetingTypesInput(View):
     names: list[text(120)] = Field(max_length=30)
 
 
-# ── Modèles Word ──
-
-QuestionKey = Annotated[str, StringConstraints(strip_whitespace=True, pattern=r"^[a-z][a-z0-9_]{0,59}$")]
-
-
-class QuestionView(View):
-    section: str
-    key: str
-    label: str
-    answer_type: AnswerType
-    required: bool
-
-
-class QuestionInput(View):
-    section: text(120)
-    key: QuestionKey
-    label: text(255)
-    answer_type: AnswerType
-    required: bool = False
-
-    def data(self) -> QuestionData:
-        return QuestionData(self.section, self.key, self.label, self.answer_type, self.required)
+# ── Gabarits (Word de sortie de l'organisation) ──
 
 
 class TemplateView(View):
@@ -144,7 +122,6 @@ class TemplateView(View):
     title: str
     file_name: str | None
     created_at: datetime
-    questions: list[QuestionView]
 
     @classmethod
     def of(cls, template: DocumentTemplate, file: StoredFile | None) -> "TemplateView":
@@ -155,12 +132,11 @@ class TemplateView(View):
             title=template.title,
             file_name=file.original_filename if file else None,
             created_at=template.created_at,
-            questions=[QuestionView.model_validate(question) for question in template.questions],
         )
 
 
 class TemplateSlot(View):
-    """Un type de document et son modèle actif (null s'il n'y en a pas encore)."""
+    """Un type de document et son gabarit actif (null s'il n'y en a pas encore)."""
 
     document_type: DocumentType
     active: TemplateView | None
@@ -171,8 +147,6 @@ class TemplateInput(View):
     title: text(150)
     # Absent : on garde le fichier de la version active.
     file_id: int | None = None
-    # Absent : questions de la version active, sinon questions par défaut du type.
-    questions: list[QuestionInput] | None = Field(default=None, max_length=40)
 
 
 class UploadedFileView(View):
@@ -185,7 +159,7 @@ class UploadedFileView(View):
 
 class OnboardingView(View):
     completed: bool
-    step: Literal["identite", "commissions", "modeles"]
+    step: Literal["identite", "commissions", "gabarits"]
     has_active_mandate: bool
     commissions: int
     templates: int

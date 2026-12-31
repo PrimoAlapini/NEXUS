@@ -14,10 +14,11 @@ from app.models.document import (
     Signature,
 )
 from app.models.file import StoredFile
+from app.models.general_model import GeneralModel
 from app.models.mandate import Commission, Mandate, MeetingType, ProjectLeadAssignment
 from app.models.organisation import Organisation
 from app.models.reference import ReferenceCounter
-from app.models.template import DocumentTemplate, TemplateQuestion
+from app.models.template import DocumentTemplate
 from app.models.user import User, UserSession, UserToken
 
 __all__ = [
@@ -29,6 +30,7 @@ __all__ = [
     "DocumentSection",
     "DocumentTemplate",
     "DocumentVersion",
+    "GeneralModel",
     "Mandate",
     "MeetingType",
     "Organisation",
@@ -37,7 +39,6 @@ __all__ = [
     "Review",
     "Signature",
     "StoredFile",
-    "TemplateQuestion",
     "User",
     "UserSession",
     "UserToken",

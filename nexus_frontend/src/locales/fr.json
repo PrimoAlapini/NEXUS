@@ -41,7 +41,8 @@
     "login": "Se connecter",
     "newDocument": "Nouveau document",
     "newOrganisation": "Nouvelle organisation",
-    "verify": "Vérifier un document"
+    "verify": "Vérifier un document",
+    "models": "Modèles"
   },
   "pages": {
     "login": "Connexion",
@@ -66,7 +67,8 @@
     "sign": "Signature",
     "review": "Examen",
     "archive": "Version archivée",
-    "onboarding": "Configuration de départ"
+    "onboarding": "Configuration de départ",
+    "models": "Modèles de documents"
   },
   "auth": {
     "eyebrow": "Espace NEXUS",
@@ -248,7 +250,7 @@
     },
     "new": {
       "title": "Créer un document",
-      "description": "Choisissez le type de document. Chacun suit le modèle Word et les questions de l'organisation."
+      "description": "Choisissez le type de document. Chacun suit le questionnaire du modèle NEXUS et le gabarit Word de l'organisation."
     },
     "start": {
       "back": "Retour",
@@ -263,35 +265,29 @@
       "period": "Période couverte",
       "periodPlaceholder": "Ex. de septembre à novembre 2026",
       "submit": "Commencer le questionnaire",
-      "templateEyebrow": "Modèle Word",
+      "templateEyebrow": "Gabarit Word",
       "templateName": "{template} · {organisation}",
-      "templateActive": "Modèle actif · v{version}",
-      "templateHint": "La mise en page du document final vient de ce modèle, configuré par le secrétariat. Un nouveau modèle ne modifie pas les documents déjà créés.",
+      "templateActive": "Gabarit actif · v{version}",
+      "templateHint": "La mise en page du document final vient de ce gabarit, configuré par le secrétariat. Le questionnaire et les rubriques viennent du modèle NEXUS. Une nouvelle version ne modifie pas les documents déjà créés.",
       "notFoundTitle": "Type de document inconnu",
       "notFoundDescription": "Ce type de document n'existe pas dans votre organisation.",
       "lockedTitle": "Type de document non disponible",
       "noProject": "Aucun document de projet : créez d'abord le DPJ du projet concerné.",
-      "templateMissingTitle": "Aucun modèle Word",
-      "templateMissing": "Le secrétariat n'a pas encore importé de modèle pour ce type de document. Prévenez-le : le document pourra être créé ensuite."
+      "templateMissingTitle": "Aucun gabarit Word",
+      "templateMissing": "Le secrétariat n'a pas encore importé de gabarit pour ce type de document. Prévenez-le : le document pourra être créé ensuite.",
+      "modelActive": "Modèle NEXUS · v{version}",
+      "modelMissingTitle": "Aucun modèle publié",
+      "modelMissing": "L'administrateur de NEXUS n'a pas encore publié le modèle de ce type de document. Le document pourra être créé ensuite."
     },
     "proxy": {
       "title": "Créer une procuration",
       "giver": "Donneur",
-      "beneficiary": "Bénéficiaire",
-      "meeting": "Réunion concernée",
-      "meetingDate": "Date de la réunion",
-      "place": "Lieu",
-      "placePlaceholder": "Ex. Maison des initiatives",
-      "scope": "Étendue du mandat",
-      "scopePlaceholder": "Ex. Me représenter lors des votes inscrits à l'ordre du jour.",
       "download": "Télécharger le Word",
       "downloaded": "Votre procuration est prête : le fichier Word a été téléchargé.",
       "summaryTitle": "Aperçu des informations",
-      "summaryHint": "Les informations sont reportées dans le modèle Word de votre organisation. Aucun document n'est enregistré dans NEXUS.",
-      "chooseBeneficiary": "Choisir un membre",
-      "noMember": "Aucun autre membre actif dans votre organisation.",
-      "noTemplateTitle": "Aucun modèle de procuration",
-      "noTemplate": "Le secrétariat doit d'abord importer le modèle Word de la procuration."
+      "summaryHint": "Les informations sont reportées dans le gabarit Word de votre organisation, avec le texte ci-dessous. Aucun document n'est enregistré dans NEXUS.",
+      "noTemplateTitle": "Aucun gabarit de procuration",
+      "noTemplate": "Le secrétariat doit d'abord importer le gabarit Word de la procuration."
     },
     "page": {
       "backToList": "Mes documents",
@@ -304,12 +300,20 @@
     },
     "questionnaire": {
       "title": "Répondre au questionnaire",
-      "hint": "Les informations non renseignées restent visibles dans le texte. Elles ne sont pas inventées.",
+      "hint": "Répondez aux questions : le brouillon est ensuite rédigé par l'IA à partir de vos réponses seulement. Rien n'est inventé ; ce qui manque est signalé « à compléter ».",
       "saveLater": "Enregistrer et reprendre plus tard",
       "submit": "Rédiger le brouillon",
       "saved": "Réponses enregistrées. Vous pourrez reprendre plus tard.",
       "redraft": "Mettre à jour le brouillon",
-      "redraftNotice": "Le brouillon existe déjà. Les parties que vous avez corrigées dans le texte seront gardées ; les autres seront rédigées à nouveau avec ces réponses."
+      "redraftNotice": "Le brouillon existe déjà. Les rubriques que vous avez corrigées dans le texte seront gardées ; les autres seront rédigées à nouveau par l'IA avec ces réponses.",
+      "prefilled": "Repris du DPJ",
+      "minChars": "{count} caractères au minimum.",
+      "incomplete": "{count} question(s) à compléter avant la rédaction du brouillon.",
+      "aiWriting": "Rédaction du brouillon en cours… Cela peut prendre une minute.",
+      "rowActions": "Actions sur la ligne",
+      "row": "Ligne {number}",
+      "removeRow": "Retirer la ligne {number}",
+      "addRow": "Ajouter une ligne"
     },
     "draft": {
       "plan": "Plan du document",
@@ -327,7 +331,9 @@
       "saving": "Enregistrement…",
       "saveFailed": "Non enregistré",
       "unsaved": "Modifications en cours",
-      "editAnswers": "Modifier les réponses"
+      "editAnswers": "Modifier les réponses",
+      "listHint": "Rubrique en liste : un élément par ligne.",
+      "tablesHint": "Tableau recopié de vos réponses : modifiez-le dans le questionnaire."
     },
     "preview": {
       "title": "Aperçu avant signature",
@@ -473,7 +479,7 @@
       "sectionSg": "Le Secrétaire Général",
       "sgEmail": "E-mail du SG",
       "sgEmailHint": "Il recevra un lien d'activation valable 7 jours pour choisir son mot de passe.",
-      "notice": "Le SG configurera ensuite l'espace (identité, mandat, modèles) et invitera les membres.",
+      "notice": "Le SG configurera ensuite l'espace (identité, mandat, gabarits) et invitera les membres.",
       "submit": "Créer et envoyer l'invitation",
       "doneTitle": "Organisation créée",
       "doneDescription": "L'espace {name} est prêt. Un lien d'activation est envoyé à {email}.",
@@ -525,6 +531,32 @@
       "typeCode": "Pour confirmer, saisissez le code {code}",
       "confirm": "Supprimer définitivement",
       "done": "{name} a été supprimée."
+    },
+    "models": {
+      "description": "Un modèle YAML par type de document, commun à toutes les organisations : le questionnaire, les rubriques et les consignes de rédaction.",
+      "hint": "Le fichier dit lui-même son type (document_type) : il devient la version active de ce type. Les documents déjà créés gardent leur version. Pour modifier un modèle, téléchargez son YAML, corrigez-le puis téléversez-le.",
+      "upload": "Téléverser un modèle",
+      "fileType": "Choisissez un fichier YAML (.yaml ou .yml).",
+      "fileTooBig": "Ce fichier dépasse 200 Ko.",
+      "invalidTitle": "Fichier refusé",
+      "published": "{type} : version {version} publiée.",
+      "active": "Version active · v{version}",
+      "counts": "{sections} rubrique(s) · {questions} question(s)",
+      "fields": "{count} champ(s)",
+      "missing": "Aucun modèle publié : ce type de document ne peut pas être créé.",
+      "version": "Version {version}",
+      "inService": "en service",
+      "inUse": "utilisée par des documents",
+      "inUseHint": "Des documents utilisent cette version : elle ne peut pas être supprimée.",
+      "download": "Télécharger le YAML de la version {version}",
+      "activate": "Remettre la version {version} en service",
+      "activated": "Version {version} remise en service.",
+      "delete": "Supprimer la version {version}",
+      "deleted": "Version {version} supprimée.",
+      "deleteTitle": "Supprimer {type} v{version} ?",
+      "deleteDescription": "Cette version n'est utilisée par aucun document. Elle disparaît de l'historique.",
+      "deleteActive": "C'est la version en service : la version précédente la plus récente reprendra sa place. S'il n'y en a pas, ce type de document ne pourra plus être créé.",
+      "deleteConfirm": "Supprimer la version"
     }
   },
   "signature": {
@@ -671,7 +703,7 @@
       "identite": "Identité",
       "mandats": "Mandats et réunions",
       "commissions": "Commissions",
-      "modeles": "Modèles Word"
+      "gabarits": "Gabarits Word"
     },
     "identity": {
       "title": "Identité",
@@ -741,40 +773,25 @@
       "inactiveHint": "Ce mandat n’est pas actif : ses commissions servent quand il le devient."
     },
     "templates": {
-      "heading": "Modèles propres à votre espace",
-      "description": "Importez vos fichiers .docx : leur mise en page est reprise telle quelle. Un nouveau modèle ne modifie pas les documents déjà créés.",
-      "count": "{count} modèle(s) actif(s)",
-      "active": "Modèle actif · v{version}",
+      "heading": "Gabarits Word de votre espace",
+      "description": "Importez vos fichiers .docx : leur mise en page est reprise telle quelle. Un nouveau gabarit ne modifie pas les documents déjà créés.",
+      "count": "{count} gabarit(s) actif(s)",
+      "active": "Gabarit actif · v{version}",
       "newVersion": "Nouvelle version",
-      "title": "Intitulé du modèle",
+      "title": "Intitulé du gabarit",
       "file": "Fichier Word (.docx)",
       "tagsTitle": "Balises à placer dans votre Word",
       "tags": "Placez {body} seul dans un paragraphe : le texte du document y sera inséré. Facultatives : {optional}.",
-      "questions": "Questions et rubriques",
-      "questionsHint": "Chaque réponse rejoint la rubrique choisie. Une question sans réponse devient une mention « à compléter ».",
-      "section": "Rubrique",
-      "key": "Clé technique",
-      "label": "Intitulé de la question",
-      "answer": "Type de réponse",
-      "answers": {
-        "short": "Texte court",
-        "long": "Texte long",
-        "number": "Nombre",
-        "date": "Date"
-      },
-      "required": "Champ obligatoire",
-      "moveUp": "Monter la question",
-      "remove": "Supprimer la question",
-      "addQuestion": "Ajouter une question",
-      "import": "Importer le modèle",
-      "missing": "Aucun modèle : ce type de document ne peut pas encore être créé",
-      "importFirst": "Importer un modèle",
+      "import": "Importer le gabarit",
+      "missing": "Aucun gabarit : ce type de document ne peut pas encore être créé",
+      "importFirst": "Importer un gabarit",
       "keepFile": "Sans nouveau fichier, {file} est gardé.",
       "fileType": "Choisissez un fichier Word (.docx).",
       "fileTooBig": "Ce fichier dépasse 10 Mo.",
-      "defaultQuestions": "Des questions adaptées à ce type de document seront proposées. Vous pourrez les modifier avec « Nouvelle version ».",
-      "keyHint": "Minuscules, chiffres et _ ; ex. budget_prevu.",
-      "saved": "Modèle enregistré (version {version})."
+      "saved": "Gabarit enregistré (version {version}).",
+      "blockTags": "Vous pouvez aussi placer une rubrique à un endroit précis : écrivez sa balise (ex. {{budget}}) seule dans un paragraphe. Les rubriques sans balise vont dans {{corps}}.",
+      "proxyTags": "Chaque champ de la procuration a sa balise (ex. {{beneficiaire_nom}}, {{date_reunion}}). Les champs sans balise sont ajoutés dans {{corps}}, avant le texte de la procuration.",
+      "modelNotice": "Le questionnaire et les rubriques viennent du modèle NEXUS, le même pour toutes les organisations : il est géré par l'administrateur de NEXUS."
     }
   },
   "onboarding": {
@@ -800,8 +817,8 @@
         "title": "Commissions",
         "description": "Celles de ce mandat, à votre façon."
       },
-      "modeles": {
-        "title": "Modèles Word",
+      "gabarits": {
+        "title": "Gabarits Word",
         "description": "Un fichier par type de document."
       },
       "membres": {
@@ -822,10 +839,10 @@
       "noMandate": "Créez d'abord le premier mandat à l'étape précédente."
     },
     "templates": {
-      "hint": "Importez le fichier .docx de chaque type. Sans modèle, ce type de document ne peut pas être créé.",
+      "hint": "Importez le fichier .docx de chaque type. Sans gabarit, ce type de document ne peut pas être créé.",
       "imported": "Importé · v{version}",
-      "questionsNotice": "Les questions de chaque modèle se règlent ensuite dans Configuration › Modèles Word.",
-      "sending": "Envoi du fichier…"
+      "sending": "Envoi du fichier…",
+      "modelNotice": "Les questions et les rubriques viennent du modèle NEXUS, commun à toutes les organisations : vous n'avez qu'à fournir la mise en page."
     },
     "members": {
       "hint": "Chaque personne reçoit un lien pour activer son compte. Officiers et Directeurs de projet se désignent ensuite dans les affectations.",

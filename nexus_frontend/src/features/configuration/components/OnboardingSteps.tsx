@@ -244,7 +244,7 @@ function CommissionsStepForm({
   );
 }
 
-/** Étape 4 : un modèle Word par type de document, importé dès qu'il est choisi. */
+/** Étape 4 : un gabarit Word par type de document, importé dès qu'il est choisi. */
 export function TemplatesStep({ onNext, onBack }: StepProps) {
   return (
     <QueryState query={useTemplates()}>
@@ -260,7 +260,7 @@ export function TemplatesStep({ onNext, onBack }: StepProps) {
               />
             ))}
           </ul>
-          <Alert>{t('onboarding.templates.questionsNotice')}</Alert>
+          <Alert>{t('onboarding.templates.modelNotice')}</Alert>
           <StepFooter onBack={onBack} onSkip={onNext} onClick={onNext} />
         </div>
       )}
@@ -283,7 +283,6 @@ function TemplateRow({ type, slot }: { type: DocumentType; slot: TemplateSlot | 
     } else if (file.size > DOCX_MAX_BYTES) {
       setProblem(t('configuration.templates.fileTooBig'));
     } else {
-      // Questions absentes : l'API reprend celles du modèle actif, ou celles par défaut du type.
       save.mutate({ documentType: type, title: t(`documents.types.${type}.name`), file });
     }
   }

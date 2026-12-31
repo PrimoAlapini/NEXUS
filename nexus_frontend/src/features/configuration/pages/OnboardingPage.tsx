@@ -23,7 +23,7 @@ import {
 import { QueryState } from '@/shared/ui/QueryState';
 import type { OnboardingState } from '../types';
 
-const STEPS = ['identite', 'mandat', 'commissions', 'modeles', 'membres'] as const;
+const STEPS = ['identite', 'mandat', 'commissions', 'gabarits', 'membres'] as const;
 type Step = (typeof STEPS)[number];
 
 /** Écran final, après la dernière étape. */
@@ -166,7 +166,7 @@ function Onboarding({ state }: { state: OnboardingState }) {
           {current === 'identite' && <IdentityStep onNext={next} />}
           {current === 'mandat' && <MandateStep onNext={next} onBack={back} />}
           {current === 'commissions' && <CommissionsStep onNext={next} onBack={back} />}
-          {current === 'modeles' && <TemplatesStep onNext={next} onBack={back} />}
+          {current === 'gabarits' && <TemplatesStep onNext={next} onBack={back} />}
           {current === 'membres' && (
             <>
               {finishError && <Alert tone="danger">{errorMessage(finishError)}</Alert>}

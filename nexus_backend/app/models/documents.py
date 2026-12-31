@@ -1,25 +1,39 @@
-"""Documents, du contexte au brouillon validé (lot 5).
+"""Documents, du contexte au brouillon validé (lots 5 et 8).
 
 Cycle d'une version : `draft` (questionnaire, puis texte rédigé) → `ready` (texte figé).
 La signature, la décision du SG et les versions suivantes : `signing.py` et `reviews.py` (lot 6).
+
+Chaque version fige deux choses à sa création : le modèle général actif du type (questionnaire
+et rubriques, `general_models.py`) et le gabarit actif de l'organisation (le Word de sortie).
 """
 
-import re
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
+from typing import Any
 
 from sqlalchemy import exists, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.core.errors import ApiException, RuleError
+from app.core.errors import ApiException, RuleError, field_errors
 from app.models.access import Access, Role
 from app.models.configuration import active_mandate
+from app.models.answers import MONTHS, clean_answer, day_label, problems
 from app.models.document import Document, DocumentAnswer, DocumentSection, DocumentVersion, Signature
-from app.models.enums import AnswerType, DocumentStatus, DocumentType
-from app.models.mandate import Commission
+from app.models.drafting import (
+    SECTION_LIMIT,
+    SectionContent,
+    contents,
+    included_sections,
+    section_title,
+    write_sections,
+)
+from app.models.enums import DocumentStatus, DocumentType
+from app.models.general_model import GeneralModel
+from app.models.general_models import active_model
+from app.models.mandate import Commission, Mandate
 from app.models.organisation import Organisation
-from app.models.template import DocumentTemplate, TemplateQuestion
+from app.models.template import DocumentTemplate
 from app.models.templates import active_templates
 from app.models.user import User
 
@@ -30,14 +44,8 @@ REQUIRED_ROLE = {
     DocumentType.RPJ: Role.PROJECT_LEAD,
 }
 
-MONTHS = (
-    "janvier", "février", "mars", "avril", "mai", "juin",
-    "juillet", "août", "septembre", "octobre", "novembre", "décembre",
-)  # fmt: skip
-
-SHORT_LIMIT = 500
-LONG_LIMIT = 10_000
-SECTION_LIMIT = 20_000
+__all__ = ["MONTHS", "SECTION_LIMIT"]
+PROJECT_LEAD_LABEL = "Directeur de projet"
 
 
 def document_not_found() -> ApiException:
@@ -146,11 +154,18 @@ def create_document(
     mandate = active_mandate(db, organisation.id)
     if mandate is None:
         raise ApiException(409, "Aucun mandat n'est actif.", "no_active_mandate")
+    model = active_model(db, data.document_type)
+    if model is None:
+        raise ApiException(
+            409,
+            "Aucun modèle n'est encore publié pour ce type de document. Prévenez l'administrateur de NEXUS.",
+            "model_missing",
+        )
     template = active_templates(db, organisation.id).get(data.document_type)
     if template is None:
         raise ApiException(
             409,
-            "Aucun modèle Word n'est configuré pour ce type de document. Prévenez le secrétariat.",
+            "Aucun gabarit Word n'est configuré pour ce type de document. Prévenez le secrétariat.",
             "template_missing",
         )
 
@@ -202,7 +217,15 @@ def create_document(
         document.period_label = data.period_label
         document.title = f"Bilan · {project.title}"[:200]
 
-    document.versions.append(DocumentVersion(version=1, template_id=template.id, status=DocumentStatus.DRAFT))
+    version = DocumentVersion(version=1, template_id=template.id, model_id=model.id, status=DocumentStatus.DRAFT)
+    questions = model.definition["questions"]
+    if data.document_type is DocumentType.DPJ:
+        title_question = next((q for q in questions if q["project_title"]), None)
+        if title_question is not None:
+            version.answers.append(DocumentAnswer(question_code=title_question["code"], value=document.title))
+    elif data.document_type is DocumentType.RPJ:
+        version.answers.extend(_prefilled(db, questions, project))
+    document.versions.append(version)
     db.add(document)
     try:
         db.flush()
@@ -239,47 +262,48 @@ def _report_conflict(commission: Commission, month: date) -> ApiException:
 # ── Questionnaire ──
 
 
-def questions_of(db: Session, version: DocumentVersion) -> list[TemplateQuestion]:
-    return list(
-        db.scalars(
-            select(TemplateQuestion)
-            .where(TemplateQuestion.template_id == version.template_id)
-            .order_by(TemplateQuestion.position)
-        )
-    )
+def _prefilled(db: Session, questions: list[dict], project: Document) -> list[DocumentAnswer]:
+    """Réponses du rapport de projet reprises du document de projet (`prefill_from`). Pour un
+    tableau, seules les colonnes présentes des deux côtés sont reprises."""
+    source = current_version(project)
+    source_questions = {q["code"]: q for q in model_of(db, source).definition["questions"]}
+    values = answers_of(source)
+    prefilled = []
+    for question in questions:
+        origin = question["prefill_from"]
+        if not origin or origin["question"] not in values:
+            continue
+        value = values[origin["question"]]
+        source_question = source_questions.get(origin["question"])
+        if question["answer_type"] == "table":
+            if not isinstance(value, list) or source_question is None:
+                continue
+            codes = [c["code"] for c in question["columns"]]
+            rows = [{code: row.get(code, "") for code in codes} for row in value]
+            value = [row for row in rows if any(row.values())] or None
+        elif isinstance(value, list):
+            continue
+        if value is not None:
+            prefilled.append(DocumentAnswer(question_code=question["code"], value=value))
+    return prefilled
 
 
-def answers_of(version: DocumentVersion) -> dict[int, str]:
-    return {answer.question_id: answer.value for answer in version.answers if answer.value}
+def model_of(db: Session, version: DocumentVersion) -> GeneralModel:
+    model = db.get(GeneralModel, version.model_id)
+    assert model is not None
+    return model
 
 
-_NUMBER = re.compile(r"^-?\d+([.,]\d+)?$")
+def questions_of(db: Session, version: DocumentVersion) -> list[dict]:
+    return model_of(db, version).definition["questions"]
 
 
-def _clean_answer(question: TemplateQuestion, raw: str | None, field: str) -> str | None:
-    value = (raw or "").strip()
-    if not value:
-        return None
-    if "\x00" in value:
-        raise RuleError("Ce texte contient un caractère non autorisé.", field)
-    match question.answer_type:
-        case AnswerType.SHORT:
-            if "\n" in value:
-                raise RuleError("Réponse sur une seule ligne.", field)
-            if len(value) > SHORT_LIMIT:
-                raise RuleError(f"{SHORT_LIMIT} caractères au plus.", field)
-        case AnswerType.LONG:
-            if len(value) > LONG_LIMIT:
-                raise RuleError(f"{LONG_LIMIT} caractères au plus.", field)
-        case AnswerType.NUMBER:
-            if not _NUMBER.match(re.sub(r"[\s\u00a0\u202f]", "", value)) or len(value) > 40:
-                raise RuleError("Saisissez un nombre.", field)
-        case AnswerType.DATE:
-            try:
-                value = date.fromisoformat(value).isoformat()
-            except ValueError:
-                raise RuleError("Saisissez une date valide.", field) from None
-    return value
+def answers_of(version: DocumentVersion) -> dict[str, Any]:
+    return {answer.question_code: answer.value for answer in version.answers if answer.value is not None}
+
+
+def section_contents(db: Session, version: DocumentVersion) -> list[SectionContent]:
+    return contents(model_of(db, version).definition, answers_of(version), version.sections)
 
 
 def check_editable(version: DocumentVersion) -> None:
@@ -291,90 +315,127 @@ def check_editable(version: DocumentVersion) -> None:
         raise ApiException(409, "Cette version est signée : elle ne se modifie plus.", "document_locked")
 
 
-def save_answers(db: Session, document: Document, answers: list[tuple[str, str | None]]) -> None:
-    """Enregistre les réponses reçues (les autres ne changent pas). Une réponse vide est effacée."""
+def save_answers(db: Session, document: Document, answers: list[tuple[str, Any]]) -> None:
+    """Enregistre les réponses reçues (les autres ne changent pas). Une réponse vide est effacée.
+
+    La réponse qui porte le titre du projet (`project_title`) renomme le document.
+    """
     version = current_version(document)
     check_editable(version)
-    by_key = {question.key: question for question in questions_of(db, version)}
-    stored = {answer.question_id: answer for answer in version.answers}
-    for index, (key, raw) in enumerate(answers):
-        question = by_key.get(key)
+    by_code = {question["code"]: question for question in questions_of(db, version)}
+    stored = {answer.question_code: answer for answer in version.answers}
+    for index, (code, raw) in enumerate(answers):
+        question = by_code.get(code)
         if question is None:
-            raise RuleError("Cette question n'existe pas dans ce modèle.", f"answers.{index}.key")
-        value = _clean_answer(question, raw, f"answers.{index}.value")
-        answer = stored.get(question.id)
+            raise RuleError("Cette question n'existe pas dans ce modèle.", f"answers.{index}.code")
+        value = clean_answer(question, raw, f"answers.{index}.value")
+        answer = stored.get(code)
         if answer is None:
-            answer = DocumentAnswer(question_id=question.id)
+            answer = DocumentAnswer(question_code=code)
             version.answers.append(answer)
-            stored[question.id] = answer
+            stored[code] = answer
         answer.value = value
+        if question["project_title"] and value:
+            document.title = (value if document.document_type is DocumentType.DPJ else f"Bilan · {value}")[:200]
     touch(document)
 
 
-# ── Rédaction du brouillon (décision D6 : assemblage des réponses, sans IA) ──
+# ── Rédaction du brouillon (décision D9 : par IA, rubrique par rubrique) ──
 
 
-def roman(number: int) -> str:
-    numerals = ((10, "X"), (9, "IX"), (5, "V"), (4, "IV"), (1, "I"))
-    result = ""
-    for value, letters in ((50, "L"), (40, "XL"), *numerals):
-        while number >= value:
-            result += letters
-            number -= value
-    return result
+def author_role(db: Session, document: Document) -> str:
+    """Fonction de l'auteur pour ce document (contexte de la rédaction)."""
+    if document.document_type is DocumentType.RMC and document.commission_id:
+        organisation = db.get(Organisation, document.organisation_id)
+        commission = db.get(Commission, document.commission_id)
+        assert organisation is not None and commission is not None
+        return f"{organisation.commission_head_label} · {commission.name}"
+    return PROJECT_LEAD_LABEL
 
 
-def to_complete(question: TemplateQuestion) -> str:
-    return f"[à compléter : {question.label}]"
+def period_of(document: Document) -> str:
+    if document.period_month:
+        return month_label(document.period_month)
+    if document.period_label:
+        return document.period_label
+    if document.planned_date:
+        return day_label(document.planned_date)
+    return ""
 
 
-def _shown(question: TemplateQuestion, value: str) -> str:
-    if question.answer_type is AnswerType.DATE:
-        day = date.fromisoformat(value)
-        return f"{day.day} {MONTHS[day.month - 1]} {day.year}"
-    return value
-
-
-def compose(questions: list[TemplateQuestion], answers: dict[int, str]) -> list[tuple[str, str]]:
-    """Une partie par rubrique, dans l'ordre des questions : « I. Rubrique » et les réponses.
-
-    Réponse obligatoire manquante : « [à compléter : question] ». Réponse facultative vide : omise
-    (une rubrique dont toutes les questions sont facultatives et sans réponse reste vide).
-    """
-    sections: dict[str, list[str]] = {}
-    for question in questions:
-        lines = sections.setdefault(question.section, [])
-        value = answers.get(question.id)
-        if value:
-            lines.append(_shown(question, value))
-        elif question.required:
-            lines.append(to_complete(question))
-    return [
-        (f"{roman(index)}. {name}"[:150], "\n".join(lines))
-        for index, (name, lines) in enumerate(sections.items(), start=1)
-    ]
+def draft_context(db: Session, document: Document) -> dict[str, str]:
+    organisation = db.get(Organisation, document.organisation_id)
+    author = db.get(User, document.author_id)
+    mandate = db.get(Mandate, document.mandate_id)
+    assert organisation is not None and author is not None and mandate is not None
+    commission = db.get(Commission, document.commission_id) if document.commission_id else None
+    name = " ".join(part for part in (author.first_name, author.last_name) if part) or author.email
+    return {
+        "Organisation": organisation.name,
+        "Type de document": document.document_type.value,
+        "Titre": document.title,
+        "Auteur": name,
+        "Fonction": author_role(db, document),
+        "Commission": commission.name if commission else "",
+        "Période": period_of(document),
+        "Mandat": mandate.name,
+        "Date": day_label(datetime.now(UTC).date()),
+    }
 
 
 def write_draft(db: Session, document: Document) -> DocumentVersion:
-    """Rédige le texte à partir des réponses.
+    """Rédige le texte à partir des réponses, par IA.
 
-    Première fois : crée les parties. Ensuite, seules les parties que l'auteur n'a pas corrigées
-    sont réécrites ; ses corrections sont gardées telles quelles.
+    Refusé tant qu'une réponse obligatoire manque (ou est trop courte). Première fois : crée les
+    rubriques. Ensuite, seules les rubriques que l'auteur n'a pas corrigées sont réécrites ; ses
+    corrections sont gardées telles quelles, et l'IA n'est appelée que s'il reste à réécrire.
     """
     version = current_version(document)
     check_editable(version)
-    composed = compose(questions_of(db, version), answers_of(version))
-    existing = {section.position: section for section in version.sections}
-    for position, (title, body) in enumerate(composed):
-        section = existing.get(position)
+    definition = model_of(db, version).definition
+    answers = answers_of(version)
+    if missing := problems(definition["questions"], answers):
+        raise field_errors(missing)
+
+    included = included_sections(definition, answers)
+    existing = {section.code: section for section in version.sections}
+    edited = {
+        code
+        for code, section in existing.items()
+        if section.generated_body is not None and section.body != section.generated_body
+    }
+    texts = write_sections(
+        definition, answers, draft_context(db, document), [s for s in included if s["code"] not in edited]
+    )
+
+    # Positions provisoires d'abord : la contrainte (version, position) reste respectée.
+    for section in version.sections:
+        section.position = -1 - section.position
+    db.flush()
+    kept = set()
+    for position, definition_section in enumerate(included):
+        code = definition_section["code"]
+        kept.add(code)
+        section = existing.get(code)
         if section is None:
-            version.sections.append(
-                DocumentSection(position=position, title=title, body=body, generated_body=body)
-            )
-            continue
-        if section.body == section.generated_body:
-            section.body = body
-        section.generated_body = body
+            section = DocumentSection(code=code, body="", generated_body="")
+            version.sections.append(section)
+        section.position = position
+        section.title = section_title(definition_section)
+        if code in texts:
+            if code not in edited:
+                section.body = texts[code]
+            section.generated_body = texts[code]
+    # Rubriques devenues sans objet : retirées, sauf si l'auteur les a corrigées.
+    for code, section in existing.items():
+        if code not in kept:
+            if code in edited:
+                section.position = len(kept)
+                kept.add(code)
+            else:
+                version.sections.remove(section)
+    db.flush()
+    version.sections.sort(key=lambda s: s.position)
     touch(document)
     return version
 

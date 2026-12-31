@@ -229,7 +229,7 @@ class Onboarding:
             return "identite"
         if self.commissions == 0:
             return "commissions"
-        return "modeles"
+        return "gabarits"
 
 
 def onboarding_of(db: Session, organisation: Organisation) -> Onboarding:

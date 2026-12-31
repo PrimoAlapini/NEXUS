@@ -6,8 +6,9 @@ import { Eyebrow } from '@/shared/ui/Eyebrow';
 import type { ActiveTemplate } from '../types';
 
 /**
- * Modèle Word utilisé pour ce type de document (maquettes 07 à 09, colonne de droite).
- * `template` : undefined pendant le chargement, null s'il n'y a pas de modèle actif.
+ * Gabarit Word de l'organisation et modèle général utilisés pour ce type de document
+ * (maquettes 07 à 09, colonne de droite).
+ * `template` : undefined pendant le chargement, null s'il n'y a pas de gabarit actif.
  */
 export function TemplateCard({ template }: { template: ActiveTemplate | null | undefined }) {
   return (
@@ -21,7 +22,19 @@ export function TemplateCard({ template }: { template: ActiveTemplate | null | u
         <>
           <h2 className="text-2xl font-semibold break-words">{template?.title ?? '…'}</h2>
           {template && (
-            <Badge>{t('documents.start.templateActive', { version: template.version })}</Badge>
+            <div className="flex flex-wrap gap-2">
+              <Badge>{t('documents.start.templateActive', { version: template.version })}</Badge>
+              {template.modelVersion !== null && (
+                <Badge>
+                  {t('documents.start.modelActive', { version: template.modelVersion })}
+                </Badge>
+              )}
+            </div>
+          )}
+          {template?.modelVersion === null && (
+            <Alert tone="warning" title={t('documents.start.modelMissingTitle')}>
+              {t('documents.start.modelMissing')}
+            </Alert>
           )}
           <p className="text-sm text-muted">{t('documents.start.templateHint')}</p>
         </>

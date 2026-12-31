@@ -1,0 +1,276 @@
+document_type: rapport_projet
+model_version: 1
+language: fr
+voice: "impersonnel"
+word_template: gabarits/gabarit_rapport_projet.docx
+reference_format: "{type_code}-{year}-{seq:04d}"
+system_fields: [organisation, auteur, fonction, mandat, date]
+
+sections:
+  - code: resume
+    numbering: "I"
+    title: "Résumé"
+    required: true
+    word_block: resume
+    paragraph_style: normal
+    writing_instruction: "En un seul paragraphe, dire quand (RP-03) et où (RP-02) le projet RP-01 s'est déroulé, qui en a bénéficié (RP-04), si son objectif est atteint (RP-09) et quelle a été la dépense totale (RP-12). Ton factuel ; ne pas détailler les difficultés ni les recommandations."
+    max_words: 100
+
+  - code: objectifs
+    numbering: "II"
+    title: "Objectifs et résultats obtenus"
+    required: true
+    word_block: objectifs
+    paragraph_style: normal
+    writing_instruction: "Rappeler l'objectif général (RP-08), puis rendre compte de son atteinte d'après RP-09, en reprenant les explications des écarts données par l'auteur. Introduire le tableau des résultats prévus et réalisés (RP-07) en une phrase, sans recopier ni comparer ses valeurs."
+    max_words: 150
+
+  - code: deroulement
+    numbering: "III"
+    title: "Déroulement"
+    required: true
+    word_block: deroulement
+    paragraph_style: normal
+    writing_instruction: "Raconter ce qui a été fait, dans l'ordre chronologique, à partir de RP-05, en situant la date (RP-03), le lieu (RP-02) et les bénéficiaires (RP-04). Si RP-06 est renseigné, terminer par une phrase indiquant où consulter les photos, avec le lien tel quel."
+    max_words: 220
+
+  - code: budget
+    numbering: "IV"
+    title: "Budget exécuté"
+    required: true
+    word_block: budget
+    paragraph_style: normal
+    writing_instruction: "Indiquer dans une même phrase le budget total prévu (RP-11) et la dépense totale réelle (RP-12), sans écart ni appréciation. Introduire ensuite en une phrase les tableaux des dépenses (RP-10) et des ressources (RP-13), sans recopier leurs lignes."
+    max_words: 60
+
+  - code: equipe
+    numbering: "V"
+    title: "Équipe projet"
+    required: false
+    word_block: equipe
+    paragraph_style: normal
+    writing_instruction: "Écrire une seule phrase qui introduit le tableau de l'équipe (RP-14), sans le recopier."
+    max_words: 30
+
+  - code: difficultes
+    numbering: "VI"
+    title: "Difficultés rencontrées"
+    required: true
+    word_block: difficultes
+    paragraph_style: normal
+    writing_instruction: "Pour chaque difficulté citée dans RP-15, dire ce qui s'est passé, son effet sur le projet et la façon dont elle a été gérée, une difficulté par paragraphe. Ton factuel ; ne pas formuler de recommandation."
+    max_words: 180
+
+  - code: enseignements
+    numbering: "VII"
+    title: "Enseignements et recommandations"
+    required: false
+    word_block: enseignements
+    paragraph_style: list
+    writing_instruction: "Une ligne par enseignement tiré de RP-16, formulée comme une action courte commençant par un verbe à l'infinitif (à refaire ou à changer). Aucune phrase d'introduction ni de conclusion."
+    max_words: 120
+
+questions:
+  - code: RP-01
+    order: 1
+    text: "Le titre du projet est-il toujours celui-ci ?"
+    help: "Confirmez ou corrigez le titre. Exemple : Salon de l'emploi et de l'entrepreneuriat."
+    answer_type: text_short
+    required: true
+    feeds: [resume]
+    evaluate: false
+    min_chars: 3
+    project_title: true
+    prefill_from: {type: document_projet, question: DP-01}
+    show_if: null
+
+  - code: RP-02
+    order: 2
+    text: "Où le projet s'est-il réellement déroulé ?"
+    help: "Confirmez ou corrigez le lieu prévu. Exemple : HPC Hôtel, Cotonou, au lieu de la bibliothèque prévue."
+    answer_type: text_short
+    required: true
+    feeds: [resume, deroulement]
+    evaluate: false
+    min_chars: 3
+    prefill_from: {type: document_projet, question: DP-04}
+    show_if: null
+
+  - code: RP-03
+    order: 3
+    text: "Quand le projet s'est-il réellement déroulé ?"
+    help: "Confirmez ou corrigez la date ou la période prévue. Exemple : samedi 20 juin 2026, de 10 h à 18 h 15."
+    answer_type: text_short
+    required: true
+    feeds: [resume, deroulement]
+    evaluate: false
+    min_chars: 4
+    prefill_from: {type: document_projet, question: DP-05}
+    show_if: null
+
+  - code: RP-04
+    order: 4
+    text: "Qui a réellement bénéficié du projet ?"
+    help: "Corrigez la réponse prévue pour décrire le public effectivement touché. Exemple : 30 jeunes diplômés en recherche d'emploi, sur 65 inscrits."
+    answer_type: text_short
+    required: true
+    feeds: [resume, deroulement]
+    evaluate: false
+    min_chars: 5
+    prefill_from: {type: document_projet, question: DP-03}
+    show_if: null
+
+  - code: RP-05
+    order: 5
+    text: "Qu'est-ce qui a été réellement fait ?"
+    help: "Le texte prévu est repris : modifiez-le pour raconter ce qui s'est passé. Exemple : trois ateliers ont été animés (CV, entretien, vie en entreprise) ; la prospection de stages n'a pas abouti."
+    answer_type: text_long
+    required: true
+    feeds: [deroulement]
+    evaluate: true
+    min_chars: 80
+    prefill_from: {type: document_projet, question: DP-02}
+    show_if: null
+
+  - code: RP-06
+    order: 6
+    text: "Avez-vous un lien vers les photos du projet ?"
+    help: "Collez le lien d'un dossier partagé. Exemple : https://drive.google.com/…"
+    answer_type: text_short
+    required: false
+    feeds: [deroulement]
+    evaluate: false
+    min_chars: 8
+    prefill_from: null
+    show_if: null
+
+  - code: RP-07
+    order: 7
+    text: "Quels chiffres avez-vous réellement atteints ?"
+    help: "Les indicateurs et les valeurs prévues sont repris : ajoutez la valeur réalisée et, si besoin, une courte observation. Exemple : Jeunes formés, prévu 50, réalisé 30, campagne de 5 jours seulement."
+    answer_type: table
+    columns:
+      - { code: indicateur, label: "Indicateur", type: text }
+      - { code: valeur_prevue, label: "Valeur prévue", type: number }
+      - { code: valeur_realisee, label: "Valeur réalisée", type: number }
+      - { code: observation, label: "Observation", type: text }
+    required: true
+    feeds: [objectifs]
+    evaluate: false
+    prefill_from: {type: document_projet, question: DP-09}
+    show_if: null
+
+  - code: RP-08
+    order: 8
+    text: "Rappel : l'objectif principal était-il bien celui-ci ?"
+    help: "Confirmez l'objectif annoncé au départ, sans le reformuler. Exemple : Améliorer l'employabilité des jeunes diplômés de Cotonou."
+    answer_type: text_short
+    required: true
+    feeds: [objectifs]
+    evaluate: false
+    min_chars: 15
+    prefill_from: {type: document_projet, question: DP-08}
+    show_if: null
+
+  - code: RP-09
+    order: 9
+    text: "L'objectif est-il atteint ? Expliquez les écarts."
+    help: "Deux ou trois phrases : atteint, en partie ou non, et pourquoi. Exemple : en partie ; tous les présents ont été formés, mais la participation est restée sous la cible faute de temps pour mobiliser."
+    answer_type: text_long
+    required: true
+    feeds: [resume, objectifs]
+    evaluate: true
+    min_chars: 40
+    prefill_from: null
+    show_if: null
+
+  - code: RP-10
+    order: 10
+    text: "Combien avez-vous réellement dépensé, poste par poste ?"
+    help: "Les postes et montants prévus sont repris : ajoutez le montant dépensé et les postes imprévus. Exemple : Location de salle, prévu 100000, dépensé 100000."
+    answer_type: table
+    columns:
+      - { code: poste, label: "Poste de dépense", type: text }
+      - { code: montant_prevu, label: "Prévu (FCFA)", type: number }
+      - { code: montant_reel, label: "Dépensé (FCFA)", type: number }
+    required: true
+    feeds: [budget]
+    evaluate: false
+    prefill_from: {type: document_projet, question: DP-10}
+    show_if: null
+
+  - code: RP-11
+    order: 11
+    text: "Le budget total prévu était-il bien celui-ci ?"
+    help: "Confirmez le montant annoncé dans le document de projet. Exemple : 224500."
+    answer_type: number
+    required: true
+    feeds: [budget]
+    evaluate: false
+    prefill_from: {type: document_projet, question: DP-11}
+    show_if: null
+
+  - code: RP-12
+    order: 12
+    text: "Quelle est la dépense totale réelle, en FCFA ?"
+    help: "Le total de ce qui a été réellement dépensé. Exemple : 224500."
+    answer_type: number
+    required: true
+    feeds: [resume, budget]
+    evaluate: false
+    prefill_from: null
+    show_if: null
+
+  - code: RP-13
+    order: 13
+    text: "Qu'avez-vous réellement reçu de chaque source ?"
+    help: "Les sources prévues sont reprises : ajoutez ce qui a été reçu, et les sources imprévues. Exemple : Caisse de l'organisation, Financement, prévu 150000, reçu 224500."
+    answer_type: table
+    columns:
+      - { code: source, label: "Source", type: text }
+      - { code: nature, label: "Nature de l'apport", type: text }
+      - { code: montant_prevu, label: "Prévu (FCFA)", type: number }
+      - { code: montant_recu, label: "Reçu (FCFA)", type: number }
+    required: false
+    feeds: [budget]
+    evaluate: false
+    prefill_from: {type: document_projet, question: DP-12}
+    show_if: null
+
+  - code: RP-14
+    order: 14
+    text: "L'équipe projet est-elle restée la même ?"
+    help: "L'équipe prévue est reprise : corrigez, ajoutez ou retirez des lignes. Exemple : Directrice de projet adjointe, Merry HOUNGUE."
+    answer_type: table
+    columns:
+      - { code: role, label: "Rôle", type: text }
+      - { code: nom, label: "Nom et prénom", type: text }
+    required: false
+    feeds: [equipe]
+    evaluate: false
+    prefill_from: {type: document_projet, question: DP-13}
+    show_if: null
+
+  - code: RP-15
+    order: 15
+    text: "Quelles difficultés avez-vous rencontrées, et comment les avez-vous gérées ?"
+    help: "Pour chaque difficulté : ce qui s'est passé et ce que vous avez fait. Exemple : la salle prévue a été annulée une semaine avant ; une autre salle a été trouvée grâce au Président."
+    answer_type: text_long
+    required: true
+    feeds: [difficultes]
+    evaluate: true
+    min_chars: 40
+    prefill_from: null
+    show_if: null
+
+  - code: RP-16
+    order: 16
+    text: "Que faudrait-il refaire ou changer la prochaine fois ?"
+    help: "Quelques idées courtes. Exemple : réserver la salle avant de communiquer ; relancer les inscrits la veille ; faire signer une feuille de présence."
+    answer_type: text_long
+    required: false
+    feeds: [enseignements]
+    evaluate: false
+    min_chars: 20
+    prefill_from: null
+    show_if: null

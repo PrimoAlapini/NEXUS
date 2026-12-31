@@ -108,6 +108,13 @@ export const router = createBrowserRouter([
                 }),
               },
               {
+                path: ROUTES.adminModels,
+                handle: title('pages.models'),
+                lazy: async () => ({
+                  Component: (await import('@/features/platform')).ModelsPage,
+                }),
+              },
+              {
                 path: ROUTES.adminProfile,
                 handle: title('pages.profile'),
                 lazy: async () => ({ Component: (await import('@/features/auth')).ProfilePage }),

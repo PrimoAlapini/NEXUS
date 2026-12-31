@@ -1,17 +1,19 @@
-"""Modèles Word : contrôle du fichier, versions et questions (questions par défaut : décision D5)."""
+"""Gabarits : le Word de sortie de chaque organisation, contrôle du fichier et versions.
+
+Le questionnaire et les rubriques viennent du modèle général (`app/models/general_models.py`).
+"""
 
 import io
 import re
 import zipfile
-from dataclasses import dataclass
 
 from sqlalchemy import func, select, update
-from sqlalchemy.orm import Session, selectinload
+from sqlalchemy.orm import Session
 
 from app.core.errors import RuleError
-from app.models.enums import AnswerType, DocumentType
+from app.models.enums import DocumentType
 from app.models.file import StoredFile
-from app.models.template import DocumentTemplate, TemplateQuestion
+from app.models.template import DocumentTemplate
 
 DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 BODY_TAG = "{{corps}}"
@@ -37,68 +39,18 @@ def docx_problem(content: bytes) -> str | None:
     return None
 
 
-@dataclass(frozen=True)
-class QuestionData:
-    section: str
-    key: str
-    label: str
-    answer_type: AnswerType
-    required: bool
-
-
-def _q(section: str, key: str, label: str, answer: str = "long", required: bool = True):
-    return QuestionData(section, key, label, AnswerType(answer), required)
-
-
-DEFAULT_QUESTIONS: dict[DocumentType, list[QuestionData]] = {
-    DocumentType.DPJ: [
-        _q("Présentation", "idee", "Quelle est l'idée du projet ?"),
-        _q("Présentation", "public", "À qui s'adresse le projet ?", "short"),
-        _q("Mise en œuvre", "actions", "Quelles sont les principales actions ?"),
-        _q("Budget", "budget", "Quel est le budget prévisionnel ?", "number"),
-        _q("Suivi", "indicateurs", "Comment mesurerez-vous les résultats ?", required=False),
-    ],
-    DocumentType.RMC: [
-        _q("Activités réalisées", "activites", "Quelles activités ont été réalisées ce mois-ci ?"),
-        _q("Difficultés", "difficultes", "Quelles difficultés avez-vous rencontrées ?", required=False),
-        _q("Suites à donner", "suites", "Quelles sont les prochaines étapes ?"),
-    ],
-    DocumentType.RPJ: [
-        _q("Réalisation", "realisation", "Comment le projet s'est-il déroulé ?"),
-        _q("Résultats", "resultats", "Quels résultats avez-vous obtenus ?"),
-        _q("Budget", "budget_realise", "Quel budget a été dépensé ?", "number"),
-        _q("Enseignements", "enseignements", "Que retenez-vous pour les prochains projets ?", required=False),
-    ],
-    DocumentType.PRO: [],
-}
-
-
-def check_questions(document_type: DocumentType, questions: list[QuestionData]) -> None:
-    if document_type is DocumentType.PRO:
-        if questions:
-            raise RuleError("La procuration n'a pas de questionnaire.", "questions")
-        return
-    if not questions:
-        raise RuleError("Ajoutez au moins une question.", "questions")
-    for index, question in enumerate(questions):
-        if any(other.key == question.key for other in questions[:index]):
-            raise RuleError(f"La clé « {question.key} » est utilisée deux fois.", f"questions.{index}.key")
-
-
 def active_templates(db: Session, organisation_id: int) -> dict[DocumentType, DocumentTemplate]:
     templates = db.scalars(
-        select(DocumentTemplate)
-        .options(selectinload(DocumentTemplate.questions))
-        .where(DocumentTemplate.organisation_id == organisation_id, DocumentTemplate.is_active)
+        select(DocumentTemplate).where(
+            DocumentTemplate.organisation_id == organisation_id, DocumentTemplate.is_active
+        )
     )
     return {template.document_type: template for template in templates}
 
 
 def find_template(db: Session, organisation_id: int, template_id: int) -> DocumentTemplate | None:
     return db.scalars(
-        select(DocumentTemplate)
-        .options(selectinload(DocumentTemplate.questions))
-        .where(
+        select(DocumentTemplate).where(
             DocumentTemplate.id == template_id, DocumentTemplate.organisation_id == organisation_id
         )
     ).one_or_none()
@@ -122,30 +74,17 @@ def create_version(
     document_type: DocumentType,
     title: str,
     file: StoredFile | None,
-    questions: list[QuestionData] | None,
     created_by_id: int,
 ) -> DocumentTemplate:
-    """Nouvelle version active. Sans fichier : celui de la version active. Sans questions : celles
-    de la version active, sinon les questions par défaut du type. Les documents déjà créés gardent
-    la version qu'ils utilisaient."""
+    """Nouvelle version active du gabarit d'un type. Sans fichier : celui de la version active
+    (changement de titre seul). Les documents déjà créés gardent la version qu'ils utilisaient."""
     current = active_templates(db, organisation_id).get(document_type)
     if file is None:
         if current is None:
-            raise RuleError("Choisissez le fichier Word du modèle.", "fileId")
+            raise RuleError("Choisissez le fichier Word du gabarit.", "fileId")
         file_id = current.file_id
     else:
         file_id = file.id
-
-    if questions is None:
-        questions = (
-            [
-                QuestionData(q.section, q.key, q.label, q.answer_type, q.required)
-                for q in current.questions
-            ]
-            if current
-            else DEFAULT_QUESTIONS[document_type]
-        )
-    check_questions(document_type, questions)
 
     version = (
         db.scalar(
@@ -174,17 +113,6 @@ def create_version(
         file_id=file_id,
         is_active=True,
         created_by_id=created_by_id,
-        questions=[
-            TemplateQuestion(
-                position=position,
-                section=question.section,
-                key=question.key,
-                label=question.label,
-                answer_type=question.answer_type,
-                required=question.required,
-            )
-            for position, question in enumerate(questions)
-        ],
     )
     db.add(template)
     db.flush()

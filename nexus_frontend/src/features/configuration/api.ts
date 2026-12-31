@@ -10,7 +10,6 @@ import type {
   OrganisationSettings,
   SavedCommission,
   Template,
-  TemplateQuestion,
   TemplateSlot,
 } from './types';
 
@@ -180,11 +179,9 @@ export interface TemplateValues {
   title: string;
   /** Absent : le fichier de la version active est gardé. */
   file?: File;
-  /** Absent : questions de la version active, sinon questions par défaut du type. */
-  questions?: TemplateQuestion[];
 }
 
-/** Nouvelle version d'un modèle : envoi du fichier (s'il y en a un), puis de la version. */
+/** Nouvelle version d'un gabarit : envoi du fichier (s'il y en a un), puis de la version. */
 export function useSaveTemplate() {
   const refresh = useRefresh();
   return useMutation({

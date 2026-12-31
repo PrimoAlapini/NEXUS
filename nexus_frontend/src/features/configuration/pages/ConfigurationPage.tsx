@@ -12,14 +12,14 @@ import { IdentityTab } from '../components/IdentityTab';
 import { MandatesTab } from '../components/MandatesTab';
 import { TemplatesTab } from '../components/TemplatesTab';
 
-const TABS = ['identite', 'mandats', 'commissions', 'modeles'] as const;
+const TABS = ['identite', 'mandats', 'commissions', 'gabarits'] as const;
 type Tab = (typeof TABS)[number];
 
 const TAB_ICONS: Record<Tab, LucideIcon> = {
   identite: Building2,
   mandats: CalendarDays,
   commissions: UsersRound,
-  modeles: FileText,
+  gabarits: FileText,
 };
 
 /** Configuration de l'organisation (maquettes 34 à 37, plus les commissions), réservée au SG. */
@@ -81,7 +81,7 @@ function Configuration() {
         {tab === 'identite' && <IdentityTab />}
         {tab === 'mandats' && <MandatesTab />}
         {tab === 'commissions' && <CommissionsTab />}
-        {tab === 'modeles' && <TemplatesTab />}
+        {tab === 'gabarits' && <TemplatesTab />}
       </div>
     </div>
   );

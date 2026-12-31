@@ -26,6 +26,8 @@ os.environ["SMTP_HOST"] = ""
 os.environ["STORAGE_DIR"] = tempfile.mkdtemp(prefix="nexus-tests-")
 for _key in ("CLOUDINARY_CLOUD_NAME", "CLOUDINARY_API_KEY", "CLOUDINARY_API_SECRET"):
     os.environ[_key] = ""
+# Jamais d'appel à la vraie IA : la fixture `ai_writer` remplace la rédaction.
+os.environ["ANTHROPIC_API_KEY"] = ""
 
 import pytest  # noqa: E402
 from alembic import command  # noqa: E402
@@ -36,6 +38,7 @@ from sqlalchemy.orm import Session  # noqa: E402
 from app.core import mail  # noqa: E402
 from app.core.database import engine, get_db  # noqa: E402
 from app.main import app  # noqa: E402
+from app.seeders.general_models_seeder import seed_general_models  # noqa: E402
 from app.seeders.jci_cotonou_etoile_seeder import seed_jci_cotonou_etoile  # noqa: E402
 from app.seeders.platform_seeder import seed_platform  # noqa: E402
 
@@ -51,7 +54,9 @@ def database():
     command.downgrade(config, "base")
     command.upgrade(config, "head")
     with Session(engine) as db, db.begin():
-        seed_jci_cotonou_etoile(db, seed_platform(db, PASSWORD), PASSWORD)
+        super_admin = seed_platform(db, PASSWORD)
+        seed_jci_cotonou_etoile(db, super_admin, PASSWORD)
+        seed_general_models(db, super_admin)
     yield
     command.downgrade(config, "base")
     engine.dispose()
@@ -119,3 +124,31 @@ def mails(monkeypatch):
     sent: list[tuple[str, str, str]] = []
     monkeypatch.setattr(mail, "send_mail", lambda to, subject, body: sent.append((to, subject, body)))
     return sent
+
+
+@pytest.fixture(autouse=True)
+def ai_writer(monkeypatch):
+    """Rédaction par IA simulée : chaque rubrique reçoit « <prefix> <code>. ». Les appels sont
+    gardés dans `calls` (système, message, schéma) ; `reply` remplace la réponse, `error` simule
+    une panne. `original` est la vraie fonction (jamais appelée avec une clé dans les tests)."""
+    from app.core import ai
+
+    class Writer:
+        def __init__(self):
+            self.calls: list[tuple[str, str, dict]] = []
+            self.reply = None
+            self.error: str | None = None
+            self.prefix = "Texte de"
+            self.original = ai.write_json
+
+        def __call__(self, system, prompt, schema):
+            self.calls.append((system, prompt, schema))
+            if self.error:
+                raise ai.AiUnavailable(self.error)
+            if self.reply is not None:
+                return self.reply
+            return {code: f"{self.prefix} {code}." for code in schema["required"]}
+
+    writer = Writer()
+    monkeypatch.setattr(ai, "write_json", writer)
+    return writer

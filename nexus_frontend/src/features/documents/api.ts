@@ -2,7 +2,14 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { apiClient } from '@/shared/api';
 import { env } from '@/shared/config/env';
 import type { Commission, DocumentStatus, DocumentType } from '@/shared/domain';
-import type { ActiveTemplate, DocumentDetail, DocumentSummary, NewDocumentInput } from './types';
+import type {
+  ActiveTemplate,
+  AnswerValue,
+  DocumentDetail,
+  DocumentSummary,
+  NewDocumentInput,
+  QuestionAnswer,
+} from './types';
 
 /* Appels des documents (côté auteur). Les clés commencent par « documents ». */
 
@@ -10,6 +17,7 @@ const keys = {
   list: (type: DocumentType | '', search: string) => ['documents', 'list', type, search],
   detail: (id: number) => ['documents', 'detail', id],
   projects: ['documents', 'projects'],
+  proxyModel: ['documents', 'proxy-model'],
   templates: ['documents', 'templates'],
   commissions: (mandateId: number) => ['documents', 'commissions', mandateId],
 } as const;
@@ -106,7 +114,7 @@ export function useCreateDocument() {
 export const useSaveAnswers = (id: number) =>
   useDocumentChange(
     id,
-    async (answers: { key: string; value: string | null }[]) =>
+    async (answers: { code: string; value: AnswerValue }[]) =>
       (await apiClient.put<DocumentDetail>(`/documents/${id}/answers`, { answers })).data,
   );
 
@@ -171,12 +179,22 @@ export function useDeleteDocument(id: number) {
   });
 }
 
+/** Formulaire de la procuration : les champs du modèle publié par le Super Admin. */
+export interface ProxyModel {
+  version: number;
+  fields: QuestionAnswer[];
+  fixedText: string;
+}
+
+export const useProxyModel = () =>
+  useQuery({
+    queryKey: keys.proxyModel,
+    queryFn: async () => (await apiClient.get<ProxyModel>('/proxies/model')).data,
+  });
+
 export interface ProxyInput {
-  beneficiaryId: number;
-  meeting: string;
-  meetingDate: string;
-  place: string | null;
-  scope: string | null;
+  /** Valeur de chaque champ, par code (ex. beneficiaire_nom). */
+  values: Record<string, string | null>;
 }
 
 /** Procuration : l'API renvoie le Word, que le navigateur télécharge. Rien n'est enregistré. */

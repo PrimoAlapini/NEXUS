@@ -1,4 +1,5 @@
 from datetime import date, datetime
+from typing import Any
 
 from sqlalchemy import (
     CheckConstraint,
@@ -13,7 +14,7 @@ from sqlalchemy import (
     UniqueConstraint,
     text,
 )
-from sqlalchemy.dialects.postgresql import INET
+from sqlalchemy.dialects.postgresql import INET, JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import Base, IdMixin, TimestampMixin, pg_enum
@@ -81,8 +82,9 @@ class DocumentVersion(IdMixin, TimestampMixin, Base):
 
     document_id: Mapped[int] = mapped_column(ForeignKey("documents.id", ondelete="CASCADE"))
     version: Mapped[int] = mapped_column(Integer)
-    # Modèle figé pour cette version.
+    # Gabarit Word de l'organisation et modèle général (questionnaire, rubriques), figés.
     template_id: Mapped[int] = mapped_column(ForeignKey("document_templates.id"), index=True)
+    model_id: Mapped[int] = mapped_column(ForeignKey("general_models.id"), index=True)
     status: Mapped[DocumentStatus] = mapped_column(
         pg_enum(DocumentStatus, "document_status"), server_default=DocumentStatus.DRAFT.value
     )
@@ -106,12 +108,18 @@ Index(
 
 
 class DocumentAnswer(IdMixin, TimestampMixin, Base):
+    """Réponse à une question du modèle général, rangée par son code (ex. `RC-02`).
+
+    Texte, nombre, date ou heure : une chaîne. Tableau : une liste de lignes
+    `{ code_colonne: texte }`.
+    """
+
     __tablename__ = "document_answers"
-    __table_args__ = (UniqueConstraint("version_id", "question_id"),)
+    __table_args__ = (UniqueConstraint("version_id", "question_code"),)
 
     version_id: Mapped[int] = mapped_column(ForeignKey("document_versions.id", ondelete="CASCADE"))
-    question_id: Mapped[int] = mapped_column(ForeignKey("template_questions.id"), index=True)
-    value: Mapped[str | None] = mapped_column(Text)
+    question_code: Mapped[str] = mapped_column(String(30))
+    value: Mapped[Any] = mapped_column(JSONB)
 
 
 class DocumentSection(IdMixin, TimestampMixin, Base):
@@ -122,9 +130,11 @@ class DocumentSection(IdMixin, TimestampMixin, Base):
 
     version_id: Mapped[int] = mapped_column(ForeignKey("document_versions.id", ondelete="CASCADE"))
     position: Mapped[int] = mapped_column(SmallInteger)
+    # Code de la rubrique dans le modèle général (ex. `essentiel`).
+    code: Mapped[str | None] = mapped_column(String(40))
     title: Mapped[str] = mapped_column(String(150))
     body: Mapped[str] = mapped_column(Text, server_default="")
-    # Texte rédigé par NEXUS à partir des réponses. Si `body` en diffère, l'auteur l'a corrigé :
+    # Texte rédigé par l'IA à partir des réponses. Si `body` en diffère, l'auteur l'a corrigé :
     # une nouvelle rédaction ne le réécrit pas.
     generated_body: Mapped[str | None] = mapped_column(Text)
 
